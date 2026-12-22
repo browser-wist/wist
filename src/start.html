@@ -1,0 +1,80 @@
+<!doctype html><meta charset="utf-8"><title>WIST · Start</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;
+  background-color:var(--bg0);
+  background-image:radial-gradient(var(--line) .75px,transparent .75px),var(--ui-bg,linear-gradient(var(--bg0),var(--bg0)));
+  background-size:12px 12px,100% 100%;background-attachment:fixed;
+  color:var(--text);font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+.brand{display:flex;align-items:center;gap:13px;margin-bottom:28px}
+.mark{width:52px;height:52px}
+.word{font-size:27px;font-weight:800;letter-spacing:4px}
+.word i{font-style:normal;color:var(--accent)}
+#t{font-size:clamp(72px,12vw,128px);font-weight:700;letter-spacing:-8px;line-height:1}
+#d{margin-top:14px;color:var(--muted);font-size:11px;letter-spacing:2px;text-transform:uppercase}
+.search{display:flex;align-items:center;width:min(520px,72vw);height:48px;margin-top:42px;border:1px solid var(--bd);border-radius:8px;background:var(--panel)}
+.search:focus-within{border-color:var(--accent)}
+.search b{padding:0 15px;color:var(--accent);font-size:17px;font-weight:400}
+.search input{width:100%;height:100%;padding:0 14px 0 0;border:0;outline:0;background:transparent;color:var(--hi);font-family:inherit;font-size:12px}
+.search input::placeholder{color:var(--lo)}
+body.no-logo .brand,body.no-clock #t,body.no-date #d,body.no-search .search{display:none!important}
+#wallpaperLayer{display:none;position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:var(--bg0)}
+body.has-wallpaper{background-image:none!important}
+body.has-wallpaper #wallpaperLayer{display:block}
+#wallpaperLayer video,#wallpaperLayer img{width:100%;height:100%;object-fit:cover;opacity:1}
+body.has-wallpaper .brand,body.has-wallpaper #t,body.has-wallpaper #d,body.has-wallpaper .search,body.has-wallpaper #emptyHint{
+  position:relative;z-index:1;text-shadow:0 2px 12px rgba(0,0,0,.7)
+}
+@media(prefers-reduced-motion:reduce){#wallpaperLayer{display:none!important}}
+</style>
+<style id="wist-theme">/*__THEME__*/</style>
+<body><div id="wallpaperLayer">__WALLPAPER__</div><div class="brand">
+  <svg class="mark" viewBox="0 0 1024 1024" aria-hidden="true">
+    <path d="M 159 373 L 238 373 Q 256 373 266 388 L 360 520 L 311 587 L 159 373 Z" style="fill:var(--accent)"/>
+    <path d="M 322 595 L 474 388 Q 484 373 502 373 L 522 373 Q 540 373 550 388 L 654 532 L 758 388 Q 768 373 786 373 L 865 373 L 693 612 Q 674 638 648 638 Q 622 638 603 612 L 512 486 L 421 612 Q 402 638 376 638 Q 350 638 331 612 L 322 595 Z" style="fill:var(--logo)"/>
+  </svg>
+  <div class="word">WIST<i>●</i></div>
+</div>
+<div id="t"></div>
+<div id="d"></div>
+<div class="search"><b>⌕</b><input id="q" placeholder="Поиск или введите адрес" autocomplete="off" spellcheck="false" autofocus></div>
+<script>
+const t = document.getElementById('t');
+const d = document.getElementById('d');
+const q = document.getElementById('q');
+const SEARCH_BASE = '__SEARCH_BASE__';
+
+function tick() {
+  const n = new Date();
+  t.textContent = n.toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' });
+  d.textContent = n.toLocaleDateString('ru', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+tick();
+setInterval(tick, 15000);
+
+q.onkeydown = e => {
+  if (e.key === 'Enter' && q.value.trim()) {
+    const v = q.value.trim();
+    if (v.includes('://')) {
+      location.href = v;
+    } else if (v.includes('.') && !v.includes(' ')) {
+      location.href = 'https://' + v;
+    } else {
+      location.href = SEARCH_BASE + encodeURIComponent(v);
+    }
+  }
+};
+const wallVideo=document.querySelector('#wallpaperLayer video');
+const wallImage=document.querySelector('#wallpaperLayer img');
+const wallImageSrc=wallImage?.src;
+const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
+function syncWallpaperMotion(){
+  const pause=document.hidden||reduceMotion.matches;
+  if(wallVideo){if(pause)wallVideo.pause();else wallVideo.play().catch(()=>{});}
+  if(wallImage){if(pause&&wallImage.src){wallImage.dataset.paused='1';wallImage.removeAttribute('src');}else if(!pause&&wallImage.dataset.paused==='1'){wallImage.src=wallImageSrc;delete wallImage.dataset.paused;}}
+}
+document.addEventListener('visibilitychange',syncWallpaperMotion);
+reduceMotion.addEventListener?.('change',syncWallpaperMotion);
+syncWallpaperMotion();
+</script>
+</body>

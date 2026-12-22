@@ -1,0 +1,1 @@
+﻿$p='C:\MYPROJECT\wist\src\ui.html';$s=[IO.File]::ReadAllText($p,[Text.Encoding]::UTF8);$s=$s.Replace('top:80px!important','top:170px!important');[IO.File]::WriteAllText($p,$s,[Text.UTF8Encoding]::new($false))

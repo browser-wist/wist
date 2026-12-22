@@ -1,0 +1,807 @@
+<!doctype html><meta charset="utf-8"><title>Настройки</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--ui-bg,var(--bg));background-attachment:fixed;color:var(--text);
+  font:13px/1.5 "SFMono-Regular",Consolas,"Liberation Mono",monospace;user-select:none;overflow:hidden}
+.tbar{height:40px;display:flex;align-items:stretch;justify-content:flex-end;
+  background:var(--rail,var(--panel));border-bottom:1px solid var(--line);position:relative;z-index:5}
+.tbar .grow{flex:1}
+.tbar .tb-brand{display:flex;align-items:center;gap:10px;padding:0 16px}
+.tbar .tb-brand svg{width:18px;height:18px;flex:none;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tbar .tb-ttl{font-size:12px;font-weight:700;letter-spacing:2px}
+.tbar .tb-ttl i{font-style:normal;color:var(--accent)}
+.win-ctl{display:flex;align-self:stretch}
+.win-btn{width:46px;height:100%;border:0;background:transparent;color:var(--mid);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;padding:0;transition:background .12s ease,color .12s ease}
+.win-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.win-btn:hover{background:var(--s3);color:var(--hi)}
+.win-btn.close:hover{background:var(--accent);color:var(--on-accent)}
+.app{display:flex;height:calc(100% - 40px)}
+
+.side{width:240px;flex:none;background:var(--rail,var(--panel));border-right:1px solid var(--line);
+  padding:22px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 10px 18px;font-weight:700;letter-spacing:2px}
+.brand svg{width:22px;height:22px;flex:none}
+.brand i{font-style:normal;color:var(--accent)}
+.nav{position:relative;display:flex;align-items:center;gap:10px;width:100%;
+  border:0;border-radius:9px;background:transparent;color:var(--mid);font:inherit;
+  padding:10px 12px;text-align:left;cursor:pointer}
+.nav svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nav:hover{background:var(--s2);color:var(--hi)}
+.nav.on{background:var(--s2);color:var(--hi)}
+.nav.on::before{content:"";position:absolute;left:-14px;top:9px;bottom:9px;width:3px;
+  border-radius:0 3px 3px 0;background:var(--accent)}
+
+.main{flex:1;overflow:auto;padding:32px 44px;scrollbar-width:thin;scrollbar-color:var(--bd2) transparent}
+.section{display:none;max-width:660px}
+.section.on{display:block}
+h2{font-size:19px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:12px;margin:0 0 22px}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:16px;overflow:hidden}
+.row{display:flex;align-items:center;justify-content:space-between;gap:20px;
+  padding:14px 16px;border-bottom:1px solid var(--s3)}
+.row:last-child{border-bottom:0}
+.start-note{padding:13px 16px 11px;text-align:left;color:var(--muted);font-size:11px;line-height:1.45;border-bottom:1px solid var(--s3)}
+.row.col{flex-direction:column;align-items:stretch;gap:10px}
+.t{font-weight:600}
+.d{color:var(--muted);font-size:11px;margin-top:2px}
+
+.opt{cursor:pointer}
+.opt:hover{background:var(--s2)}
+.radio{width:16px;height:16px;border-radius:50%;border:2px solid var(--bd2);flex:none;position:relative}
+.opt.on .radio{border-color:var(--accent)}
+.opt.on .radio::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--accent)}
+
+input[type=text]{width:100%;height:36px;padding:0 12px;border:1px solid var(--bd);border-radius:8px;
+  background:var(--bg0);color:var(--hi);font:inherit;font-size:12px;outline:none;user-select:text}
+input[type=text]:focus{border-color:var(--accent)}
+input::placeholder{color:var(--lo)}
+
+.btn{border:1px solid var(--bd);border-radius:8px;background:var(--s2);color:var(--tx);font:inherit;
+  font-size:12px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:var(--hi)}
+.btn.danger:hover,.btn.danger.arm{border-color:var(--dg-bd);background:var(--dg-bg);color:var(--dg-tx)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:1px solid var(--bd);border-radius:8px;background:var(--s1);color:var(--tx);font:inherit;
+  font-size:12px;padding:7px 12px;cursor:pointer}
+.seg button:hover{border-color:var(--accent);color:var(--hi)}
+.seg button.on{border-color:var(--accent);color:var(--hi);background:var(--ac-bg)}
+.group{color:var(--muted);font-size:10px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;margin:22px 0 8px 2px}
+.group:first-of-type{margin-top:0}
+.keys{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.keys .or{color:var(--lo);font-size:11px;margin:0 3px}
+kbd{display:inline-block;min-width:26px;padding:3px 8px;border:1px solid var(--bd);border-bottom-width:2px;
+  border-radius:6px;background:var(--s2);color:var(--tx);font:inherit;font-size:11px;text-align:center}
+.path{font-size:11px;color:var(--mid);word-break:break-all;user-select:text;background:var(--bg0);border:1px solid var(--bd);border-radius:8px;padding:9px 11px}
+.about{display:flex;align-items:center;gap:16px;padding:20px 16px}
+.about svg{width:48px;height:48px}
+
+/* ---------- внешний вид ---------- */
+.pv{width:38px;height:24px;border-radius:6px;border:1px solid var(--bd);flex:none;position:relative;overflow:hidden}
+.pv::after{content:"";position:absolute;left:5px;right:5px;top:5px;height:4px;border-radius:2px;background:var(--accent)}
+.pv.dark{background:#0a0a0a}
+.pv.light{background:#f2f2f5}
+.opt .left{display:flex;align-items:center;gap:14px}
+.swatches{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sw{width:32px;height:32px;border-radius:50%;border:2px solid transparent;padding:0;cursor:pointer;
+  background:var(--c);position:relative;transition:transform .12s ease,box-shadow .15s ease}
+.sw:hover{transform:scale(1.1)}
+.sw.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--c)}
+.sw.custom{background:var(--bg0);border:1px dashed var(--bd2);color:var(--mid);display:flex;align-items:center;justify-content:center}
+.sw.custom svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sw.custom:hover{color:var(--hi);border-color:var(--lo)}
+.sw.custom.filled{background:var(--c);border:2px solid transparent;color:var(--on-accent-c,#fff)}
+.sw.custom.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--c)}
+.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:var(--scrim);z-index:50}
+.modal.on{display:flex;animation:fade-in .15s ease-out both}
+.picker{width:300px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;
+  box-shadow:0 20px 50px rgba(0,0,0,.45);animation:sec-in .2s cubic-bezier(.2,.8,.2,1) both}
+.picker h3{margin:0 0 12px;font-size:13px}
+.sv{position:relative;height:160px;border-radius:9px;cursor:crosshair;touch-action:none;
+  background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(var(--h,0),100%,50%))}
+.hue{position:relative;height:14px;margin-top:12px;border-radius:7px;cursor:pointer;touch-action:none;
+  background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+.knob{position:absolute;width:16px;height:16px;border-radius:50%;border:2px solid #fff;
+  box-shadow:0 0 0 1px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.5);transform:translate(-50%,-50%);pointer-events:none}
+.hue .knob{top:50%}
+.pk-row{display:flex;align-items:center;gap:10px;margin-top:14px}
+.pk-prev{width:36px;height:36px;border-radius:9px;border:1px solid var(--bd);flex:none}
+.pk-row input{flex:1}
+.pk-row input.bad{border-color:var(--dg-tx)}
+.pk-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+
+/* ---------- цвет интерфейса и градиент ---------- */
+.sw.reset{--c:var(--mid);background:linear-gradient(135deg,var(--s1) 50%,var(--s3) 50%);border:1px solid var(--bd2)}
+.switch{width:44px;height:24px;border-radius:12px;border:1px solid var(--bd);background:var(--s2);position:relative;
+  cursor:pointer;padding:0;flex:none;transition:background .15s ease,border-color .15s ease}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;
+  background:var(--mid);transition:left .15s ease,background .15s ease}
+.switch.on{background:var(--ac-bg);border-color:var(--accent)}
+.switch.on::after{left:22px;background:var(--accent)}
+.switch:hover{border-color:var(--accent)}
+.grad-body{transition:opacity .2s ease}
+.grad-body.off{opacity:.4;pointer-events:none}
+.grad-prev{height:56px;border-radius:10px;border:1px solid var(--bd)}
+.grad-cols{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.gc{display:flex;align-items:center;gap:10px}
+.range-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.range-row .val{color:var(--mid);font-size:12px;min-width:44px;text-align:left}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;
+  background:var(--bd);outline:none;margin:10px 0 2px;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+  background:var(--accent);border:2px solid var(--card);box-shadow:0 0 0 1px var(--bd2)}
+.presets{display:flex;gap:10px;flex-wrap:wrap}
+.pre{width:64px;height:36px;border-radius:9px;border:2px solid transparent;cursor:pointer;padding:0;
+  background:var(--g);transition:transform .12s ease,box-shadow .15s ease}
+.pre:hover{transform:scale(1.06)}
+.pre.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--accent)}
+.btn.primary{border-color:var(--ac-bd);background:var(--ac-bg);color:var(--hi)}
+.btn.primary:hover{border-color:var(--accent)}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+@keyframes sec-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes side-in{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+.app{animation:fade-in .25s ease-out both}
+.side{animation:side-in .3s cubic-bezier(.2,.8,.2,1) both}
+.section.on{animation:sec-in .22s cubic-bezier(.2,.8,.2,1) both}
+.nav,.opt,.btn,.seg button,.radio{transition:background .15s ease,border-color .15s ease,color .15s ease}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.look-menu{position:relative;z-index:10;margin:0 0 18px}
+.look-menu-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;border:1px solid var(--bd);border-radius:10px;background:var(--panel);color:var(--tx);font:inherit;font-size:12px;font-weight:600;cursor:pointer;text-align:left}
+.look-menu-trigger:hover,.look-menu.open .look-menu-trigger{border-color:var(--accent)}
+.look-menu-trigger .chevron{transition:transform .18s ease}
+.look-menu.open .chevron{transform:rotate(180deg)}
+.look-menu-list{display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;max-height:220px;overflow-y:auto;padding:5px;border:1px solid var(--bd);border-radius:10px;background:var(--card);box-shadow:0 12px 30px #0003;scrollbar-width:thin}
+.look-menu.open .look-menu-list{display:block}
+.look-menu-list button{display:block;width:100%;padding:9px 11px;border:0;border-radius:7px;background:transparent;color:var(--tx);font:inherit;font-size:12px;text-align:left;cursor:pointer}
+.look-menu-list button:hover,.look-menu-list button.on{background:var(--ac-bg);color:var(--hi)}
+#s-look .group[id]{scroll-margin-top:18px}
+</style>
+<style id="wist-theme">/*__THEME__*/</style>
+
+<header class="tbar" id="tbar">
+  <div class="tb-brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span class="tb-ttl">НАСТРОЙКИ<i>●</i></span>
+  </div>
+  <div class="grow"></div>
+  <div class="win-ctl">
+    <button class="win-btn" title="Свернуть" onclick="send('s-min')">
+      <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+    </button>
+    <button class="win-btn" title="Развернуть / восстановить" onclick="send('s-toggle-max')">
+      <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
+    </button>
+    <button class="win-btn close" title="Закрыть" onclick="send('s-close')">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
+    </button>
+  </div>
+</header>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <svg viewBox="0 0 1024 1024" aria-hidden="true">
+        <path d="M 159 373 L 238 373 Q 256 373 266 388 L 360 520 L 311 587 L 159 373 Z" style="fill:var(--accent)"/>
+        <path d="M 322 595 L 474 388 Q 484 373 502 373 L 522 373 Q 540 373 550 388 L 654 532 L 758 388 Q 768 373 786 373 L 865 373 L 693 612 Q 674 638 648 638 Q 622 638 603 612 L 512 486 L 421 612 Q 402 638 376 638 Q 350 638 331 612 L 322 595 Z" style="fill:var(--logo)"/>
+      </svg>
+      <span>WIST<i>●</i></span>
+    </div>
+    <button class="nav on" data-s="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Поиск</button>
+    <button class="nav" data-s="look"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.6 1.7-1.6H16a5 5 0 0 0 5-5c0-3.9-4-7.3-9-7.3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="14.5" cy="7.5" r="1"/></svg>Внешний вид</button>
+    <button class="nav" data-s="downloads"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Загрузки</button>
+    <button class="nav" data-s="history"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>История</button>
+    <button class="nav" data-s="memory"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>Память</button>
+    <button class="nav" data-s="hotkeys"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>Горячие клавиши</button>
+    <button class="nav" data-s="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>О Wist</button>
+  </aside>
+
+  <main class="main">
+    <section id="s-search" class="section on">
+      <h2>Поиск</h2>
+      <p class="sub">Что будет искать адресная строка и стартовая страница, если ввести не адрес.</p>
+      <div class="card" id="engines">
+        <div class="row opt" data-v="google"><div><div class="t">Google</div><div class="d">google.com</div></div><span class="radio"></span></div>
+        <div class="row opt" data-v="ddg"><div><div class="t">DuckDuckGo</div><div class="d">duckduckgo.com</div></div><span class="radio"></span></div>
+        <div class="row opt" data-v="brave"><div><div class="t">Brave Search</div><div class="d">search.brave.com</div></div><span class="radio"></span></div>
+      </div>
+    </section>
+
+    <section id="s-look" class="section">
+      <h2>Внешний вид</h2>
+      <p class="sub">Тема, цвета и градиент интерфейса. Применяется сразу.</p>
+      <div class="look-menu" id="lookMenu"><button class="look-menu-trigger" id="lookMenuTrigger" aria-expanded="false" aria-controls="lookMenuList"><span>Перейти к разделу</span><span class="chevron">⌄</span></button><div class="look-menu-list" id="lookMenuList">
+        <button class="on" data-jump="look-theme">Тема</button><button data-jump="look-colors">Цвета</button><button data-jump="look-gradient">Градиент</button><button data-jump="look-panels">Панели</button><button data-jump="look-start">Стартовая</button><button data-jump="look-wallpaper">Фон</button>
+      </div></div>
+      <div class="group" id="look-theme">Тема</div>
+      <div class="card" id="themes">
+        <div class="row opt" data-v="dark"><div class="left"><span class="pv dark"></span><div><div class="t">Тёмная</div><div class="d">Стандартная</div></div></div><span class="radio"></span></div>
+        <div class="row opt" data-v="light"><div class="left"><span class="pv light"></span><div><div class="t">Светлая</div><div class="d">Для дневного света</div></div></div><span class="radio"></span></div>
+      </div>
+      <div class="group" id="look-colors">Акцентный цвет</div>
+      <div class="card">
+        <div class="row col">
+          <div><div class="t">Цвет акцента</div><div class="d">Полоски, кнопки, активные элементы. Карандаш — любой свой цвет.</div></div>
+          <div class="swatches" id="swatches">
+            <button class="sw" data-c="#d71921" style="--c:#d71921" title="Красный"></button>
+            <button class="sw" data-c="#8b5cf6" style="--c:#8b5cf6" title="Фиолетовый"></button>
+            <button class="sw" data-c="#22c55e" style="--c:#22c55e" title="Зелёный"></button>
+            <button class="sw" data-c="#38bdf8" style="--c:#38bdf8" title="Голубой"></button>
+            <button class="sw" data-c="#1f3fbf" style="--c:#1f3fbf" title="Тёмно-синий"></button>
+            <button class="sw" data-c="#ec4899" style="--c:#ec4899" title="Розовый"></button>
+            <button class="sw custom" id="swCustom" title="Свой цвет"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="group">Цвет интерфейса</div>
+      <div class="card">
+        <div class="row col">
+          <div><div class="t">Цвет интерфейса</div><div class="d">Оттенок фона панелей, рамок и окон. Тёмная или светлая тема остаётся. Карандаш — любой свой цвет.</div></div>
+          <div class="swatches" id="uiSwatches">
+            <button class="sw reset" data-c="" title="По умолчанию"></button>
+            <button class="sw" data-c="#2563eb" style="--c:#2563eb" title="Синий"></button>
+            <button class="sw" data-c="#7c3aed" style="--c:#7c3aed" title="Фиолетовый"></button>
+            <button class="sw" data-c="#059669" style="--c:#059669" title="Изумрудный"></button>
+            <button class="sw" data-c="#0891b2" style="--c:#0891b2" title="Бирюзовый"></button>
+            <button class="sw" data-c="#be123c" style="--c:#be123c" title="Бордовый"></button>
+            <button class="sw" data-c="#b45309" style="--c:#b45309" title="Янтарный"></button>
+            <button class="sw custom" id="uiCustom" title="Свой цвет"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="group" id="look-gradient">Градиент</div>
+      <div class="card">
+        <div class="row">
+          <div><div class="t">Градиентный фон</div><div class="d">Заливает панели, рамки окна, стартовую страницу и это окно градиентом.</div></div>
+          <button class="switch" id="gradSwitch" role="switch" aria-checked="false" title="Включить / выключить"></button>
+        </div>
+        <div class="grad-body off" id="gradBody">
+          <div class="row col">
+            <div class="grad-prev" id="gradPrev"></div>
+            <div class="grad-cols">
+              <div class="gc"><button class="sw" id="gcA" title="Цвет 1"></button><span class="d">Цвет 1</span></div>
+              <div class="gc"><button class="sw" id="gcB" title="Цвет 2"></button><span class="d">Цвет 2</span></div>
+              <button class="btn" id="gcSwap">⇄ Поменять местами</button>
+            </div>
+          </div>
+          <div class="row col">
+            <div class="range-row"><div class="t">Угол</div><span class="val" id="gAngleV">135°</span></div>
+            <input type="range" id="gAngle" min="0" max="360" step="1" value="135">
+          </div>
+          <div class="row col">
+            <div class="range-row"><div class="t">Интенсивность</div><span class="val" id="gStrV">55%</span></div>
+            <input type="range" id="gStr" min="10" max="100" step="1" value="55">
+            <div class="d">Чем меньше, тем темнее и спокойнее градиент, и лучше читается интерфейс.</div>
+          </div>
+          <div class="row col">
+            <div class="t">Готовые градиенты</div>
+            <div class="presets" id="presets"></div>
+          </div>
+        </div>
+      </div>
+          <div class="group" id="look-panels">Расположение панелей</div>
+      <div class="card">
+        <div class="row col"><div><div class="t">Вкладки</div></div><div class="seg" id="tabsPos"><button data-v="left">Слева</button><button data-v="top">Сверху</button></div></div>
+        <div class="row col"><div><div class="t">Закладки</div></div><div class="seg" id="marksPos"><button data-v="right">Справа</button><button data-v="top">Сверху</button></div></div>
+      </div>
+      <div class="group" id="look-start">Стартовая страница</div>
+      <div class="card">
+                <div class="start-note">Отображение элементов стартовой страницы.</div>
+<div class="row"><div><div class="t">Логотип Wist</div></div><button class="switch" id="showLogo" role="switch"></button></div>
+        <div class="row"><div><div class="t">Часы</div></div><button class="switch" id="showClock" role="switch"></button></div>
+        <div class="row"><div><div class="t">Дата</div></div><button class="switch" id="showDate" role="switch"></button></div>
+        <div class="row"><div><div class="t">Поиск на стартовой</div></div><button class="switch" id="showSearch" role="switch"></button></div>
+      </div>
+      <div class="group" id="look-wallpaper">Фон стартовой</div>
+            <div class="card">
+        <div class="row col">
+          <div><div class="t">Фоновое изображение или видео</div><div class="d">Фото: PNG, JPG, JPEG, WebP (до 25 МБ). Анимированный фон: GIF, MP4 или WebM (до 25 МБ и 30 секунд). Видео выше 1920×1080 автоматически уменьшается при импорте.</div></div>
+          <div class="seg"><label class="btn" id="wallpaperPick" for="wallpaperFile">Выбрать файл</label><button class="btn danger" id="wallpaperClear">Сбросить фон</button></div>
+          <input id="wallpaperFile" type="file" accept=".png,.jpg,.jpeg,.webp,.mp4,.webm,.gif,image/png,image/jpeg,image/webp,video/mp4,video/webm,image/gif" style="position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0">
+          <div class="d" id="wallpaperStatus">Фон не выбран.</div>
+        </div>
+      </div></section>
+
+    <section id="s-downloads" class="section">
+      <h2>Загрузки</h2>
+      <div class="card">
+        <div class="row">
+          <div><div class="t">Папка загрузок</div><div class="d" id="dlDirPath">Стандартная папка «Загрузки»</div></div>
+          <div class="acts"><button class="btn" id="dlOpen">Открыть папку</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="s-history" class="section">
+      <h2>История</h2>
+      <p class="sub">Сколько посещённых страниц помнить.</p>
+      <div class="card">
+        <div class="row col">
+          <div><div class="t">Лимит записей</div><div class="d">Если уменьшить, старые записи удалятся сразу.</div></div>
+          <div class="seg" id="limits">
+            <button data-v="100">100</button>
+            <button data-v="500">500</button>
+            <button data-v="2000">2000</button>
+            <button data-v="5000">5000</button>
+          </div>
+        </div>
+        <div class="row">
+          <div><div class="t">Очистить историю</div><div class="d">Удаляет все записи. Закладки не затрагиваются.</div></div>
+          <button class="btn danger" id="wipe">Очистить</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="s-memory" class="section">
+      <h2>Память</h2>
+      <p class="sub">Как Wist экономит оперативную память. Вкладки, где играет видео или музыка, не выгружаются.</p>
+      <div class="group">Неактивные вкладки</div>
+      <div class="card">
+        <div class="row col">
+          <div><div class="t">Выгружать вкладку, если её не открывали</div><div class="d">Выгруженная вкладка остаётся в списке, а страница загрузится заново при открытии.</div></div>
+          <div class="seg" id="idleSeg">
+            <button data-v="0">Никогда</button>
+            <button data-v="2">2 мин</button>
+            <button data-v="5">5 мин</button>
+            <button data-v="10">10 мин</button>
+            <button data-v="30">30 мин</button>
+          </div>
+        </div>
+        <div class="row">
+          <div><div class="t">Вкладок в памяти: <span id="tabsLoaded">–</span> из <span id="tabsTotal">–</span></div><div class="d">Выгрузит все вкладки, кроме текущей и тех, где что-то играет.</div></div>
+          <button class="btn" id="freeMem">Освободить сейчас</button>
+        </div>
+      </div>
+      <div class="group">Движок</div>
+      <div class="card">
+        <div class="row">
+          <div><div class="t">Экономный режим движка</div><div class="d">Отключает заранее запущенный запасной процесс страницы. Экономит десятки мегабайт. Применяется после перезапуска, экспериментально.</div></div>
+          <button class="switch" id="memSwitch" role="switch" aria-checked="false"></button>
+        </div>
+      </div>
+    </section>
+
+    <section id="s-hotkeys" class="section">
+      <h2>Горячие клавиши</h2>
+      <p class="sub">Работают и в интерфейсе, и на открытых страницах. Пока их нельзя менять.</p>
+      <div class="group">Вкладки</div>
+      <div class="card">
+        <div class="row"><div class="t">Новая вкладка</div><div class="keys"><kbd>Ctrl</kbd>+<kbd>T</kbd></div></div>
+        <div class="row"><div class="t">Закрыть вкладку</div><div class="keys"><kbd>Ctrl</kbd>+<kbd>W</kbd></div></div>
+        <div class="row"><div class="t">Вернуть закрытую вкладку</div><div class="keys"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>T</kbd></div></div>
+        <div class="row"><div class="t">Следующая вкладка</div><div class="keys"><kbd>Ctrl</kbd>+<kbd>Tab</kbd></div></div>
+        <div class="row"><div class="t">Предыдущая вкладка</div><div class="keys"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Tab</kbd></div></div>
+        <div class="row"><div class="t">Вкладка по номеру (1–9)</div><div class="keys"><kbd>Ctrl</kbd>+<kbd>1…9</kbd></div></div>
+      </div>
+      <div class="group">Навигация</div>
+      <div class="card">
+        <div class="row"><div class="t">Назад</div><div class="keys"><kbd>Alt</kbd>+<kbd>←</kbd></div></div>
+        <div class="row"><div class="t">Вперёд</div><div class="keys"><kbd>Alt</kbd>+<kbd>→</kbd></div></div>
+        <div class="row"><div class="t">Обновить страницу</div><div class="keys"><kbd>Ctrl</kbd>+<kbd>R</kbd><span class="or">или</span><kbd>F5</kbd></div></div>
+        <div class="row"><div class="t">Перейти в адресную строку</div><div class="keys"><kbd>Ctrl</kbd>+<kbd>L</kbd></div></div>
+        <div class="row"><div><div class="t">Закрыть всплывающее окно</div><div class="d">В интерфейсе. На странице закрывает любой клик.</div></div><div class="keys"><kbd>Esc</kbd></div></div>
+      </div>
+    </section>
+
+    <section id="s-about" class="section">
+      <h2>О Wist</h2>
+      <p class="sub">Лёгкий браузер на Rust.</p>
+      <div class="card">
+        <div class="row">
+          <div><div class="t">Обновления</div><div class="d" id="updateCheckStatus">Проверить наличие новой версии Wist.</div></div>
+          <button class="btn" id="checkUpdates">Проверить обновления</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="about">
+          <svg viewBox="0 0 1024 1024" aria-hidden="true">
+            <rect x="24" y="24" width="976" height="976" rx="220" fill="var(--bg0)" stroke="var(--bd)" stroke-width="12"/>
+            <g transform="translate(512 512) scale(1.14) translate(-512 -505)">
+              <path d="M 159 373 L 238 373 Q 256 373 266 388 L 360 520 L 311 587 L 159 373 Z" fill="#d71921"/>
+              <path d="M 322 595 L 474 388 Q 484 373 502 373 L 522 373 Q 540 373 550 388 L 654 532 L 758 388 Q 768 373 786 373 L 865 373 L 693 612 Q 674 638 648 638 Q 622 638 603 612 L 512 486 L 421 612 Q 402 638 376 638 Q 350 638 331 612 L 322 595 Z" fill="#FFFFFF"/>
+            </g>
+          </svg>
+          <div><div class="t">Wist</div><div class="d">Версия __VERSION__</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row col">
+          <div><div class="t">Папка данных</div><div class="d">Здесь лежат закладки, история и настройки.</div></div>
+          <div class="path" id="dataPath">…</div>
+          <div><button class="btn" id="openData">Открыть папку</button></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal" id="pkModal">
+  <div class="picker">
+    <h3 id="pkTitle">Свой цвет акцента</h3>
+    <div class="sv" id="pkSv"><div class="knob" id="pkSvK"></div></div>
+    <div class="hue" id="pkHue"><div class="knob" id="pkHueK"></div></div>
+    <div class="pk-row">
+      <span class="pk-prev" id="pkPrev"></span>
+      <input id="pkHex" type="text" maxlength="7" placeholder="#d71921" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="pk-actions">
+      <button class="btn" id="pkCancel">Отмена</button>
+      <button class="btn primary" id="pkOk">Применить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const send = m => window.ipc.postMessage(m);
+
+// перетаскивание окна за пустую часть верхней полосы, двойной клик — развернуть
+const tbar = document.getElementById('tbar');
+const dragOk = e => e.target === tbar || e.target.classList.contains('grow') || e.target.closest('.tb-brand');
+tbar.addEventListener('mousedown', e => { if (e.button === 0 && dragOk(e)) send('s-drag'); });
+tbar.addEventListener('dblclick', e => { if (dragOk(e)) send('s-toggle-max'); });
+
+const lookMenu = document.getElementById('lookMenu');
+const lookMenuTrigger = document.getElementById('lookMenuTrigger');
+lookMenuTrigger.addEventListener('click', () => {
+  const open = lookMenu.classList.toggle('open');
+  lookMenuTrigger.setAttribute('aria-expanded', String(open));
+});
+document.querySelectorAll('#lookMenuList button[data-jump]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#lookMenuList button').forEach(x => x.classList.toggle('on', x === b));
+  lookMenuTrigger.querySelector('span').textContent = b.textContent.trim();
+  lookMenu.classList.remove('open');
+  lookMenuTrigger.setAttribute('aria-expanded', 'false');
+  document.getElementById(b.dataset.jump)?.scrollIntoView({behavior:'smooth', block:'start'});
+}));
+document.addEventListener('click', e => { if (!lookMenu.contains(e.target)) { lookMenu.classList.remove('open'); lookMenuTrigger.setAttribute('aria-expanded', 'false'); } });
+
+document.querySelectorAll('.nav').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.nav').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.section').forEach(s => s.classList.toggle('on', s.id === 's-' + b.dataset.s));
+}));
+
+document.querySelectorAll('#engines .opt').forEach(r =>
+  r.addEventListener('click', () => send('set:search:' + r.dataset.v)));
+document.querySelectorAll('#limits button').forEach(b =>
+  b.addEventListener('click', () => send('set:history_limit:' + b.dataset.v)));
+
+document.getElementById('openData').addEventListener('click', () => send('open-data'));
+document.getElementById('checkUpdates').addEventListener('click',()=>{const b=document.getElementById('checkUpdates'),s=document.getElementById('updateCheckStatus');b.disabled=true;b.textContent='Checking...';s.textContent='Checking GitHub...';send('check-updates');setTimeout(()=>{b.disabled=false;b.textContent='Check for updates';s.textContent='The result will appear in the Wist window.'},1800)});
+
+// ---------- память ----------
+let memSaver = false;
+document.querySelectorAll('#idleSeg button').forEach(b =>
+  b.addEventListener('click', () => send('set:tab_idle:' + b.dataset.v)));
+document.getElementById('memSwitch').addEventListener('click', () => send('set:mem_saver:' + (memSaver ? '0' : '1')));
+const freeMem = document.getElementById('freeMem');
+freeMem.addEventListener('click', () => {
+  send('free-memory');
+  freeMem.disabled = true;
+  freeMem.textContent = 'Проверяю…';
+  setTimeout(() => { freeMem.disabled = false; freeMem.textContent = 'Освободить сейчас'; }, 4000);
+});
+
+document.getElementById('dlOpen').addEventListener('click', () => send('open-download-folder'));
+document.querySelectorAll('#tabsPos button').forEach(b=>b.addEventListener('click',()=>send('set:tabs_pos:'+b.dataset.v)));
+document.querySelectorAll('#marksPos button').forEach(b=>b.addEventListener('click',()=>send('set:marks_pos:'+b.dataset.v)));
+const wpInput=document.getElementById('wallpaperFile'), wpStatus=document.getElementById('wallpaperStatus');
+
+document.getElementById('wallpaperClear').addEventListener('click',()=>send('wallpaper-clear'));
+const WP_MAX=25*1024*1024;
+function gifMeta(bytes){
+  if(bytes.length<13)throw Error('Повреждённый GIF.');
+  const w=bytes[6]|(bytes[7]<<8),h=bytes[8]|(bytes[9]<<8);
+  let duration=0,frames=0;
+  for(let i=13;i+7<bytes.length;i++)if(bytes[i]===0x21&&bytes[i+1]===0xF9&&bytes[i+2]===4){
+    duration+=Math.max(20,(bytes[i+4]|(bytes[i+5]<<8))*10);frames++;
+  }
+  if(frames&&duration>30000)throw Error('GIF длиннее 30 секунд.');
+  return {w,h,duration};
+}
+async function videoInfo(file){
+  const url=URL.createObjectURL(file),v=document.createElement('video');v.preload='metadata';v.muted=true;v.src=url;
+  try{await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(Error('Не удалось прочитать видео.'));});return {w:v.videoWidth,h:v.videoHeight,duration:v.duration};}
+  finally{URL.revokeObjectURL(url);v.remove();}
+}
+async function downscaleVideo(file){
+  const url=URL.createObjectURL(file),v=document.createElement('video');v.preload='auto';v.muted=true;v.playsInline=true;v.src=url;
+  try{
+    await new Promise((ok,no)=>{v.onloadedmetadata=ok;v.onerror=()=>no(Error('Не удалось открыть видео для уменьшения.'));});
+    const scale=Math.min(1,1920/v.videoWidth,1080/v.videoHeight),w=Math.max(2,Math.round(v.videoWidth*scale/2)*2),h=Math.max(2,Math.round(v.videoHeight*scale/2)*2);
+    if(scale>=1)return file;
+    if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw Error('Автоматическое уменьшение видео не поддерживается этим WebView.');
+    wpStatus.textContent='Уменьшаю разрешение видео…';
+    const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');const stream=c.captureStream(24);
+    const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(x=>MediaRecorder.isTypeSupported(x))||'';
+    const rec=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream),chunks=[];
+    const done=new Promise(resolve=>{rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=()=>resolve(new Blob(chunks,{type:rec.mimeType||'video/webm'}));});
+    v.currentTime=0;rec.start(250);const ended=new Promise(resolve=>v.addEventListener('ended',resolve,{once:true}));await v.play();
+    const draw=()=>{if(v.ended||v.paused)return;ctx.drawImage(v,0,0,w,h);requestAnimationFrame(draw)};
+    const first=()=>{ctx.drawImage(v,0,0,w,h);requestAnimationFrame(draw)};first();
+    await ended;
+    if(rec.state!=='inactive')rec.stop();
+    const blob=await done;stream.getTracks().forEach(t=>t.stop());
+    if(blob.size>WP_MAX)throw Error('После уменьшения видео всё ещё больше 25 МБ.');
+    return new File([blob],file.name.replace(/\.[^.]+$/,'.webm'),{type:'video/webm'});
+  }finally{URL.revokeObjectURL(url);v.remove();}
+}
+async function downscaleGif(file,duration){
+  const url=URL.createObjectURL(file),img=new Image();img.src=url;
+  try{
+    await img.decode();const scale=Math.min(1,1920/img.naturalWidth,1080/img.naturalHeight);
+    const w=Math.max(2,Math.round(img.naturalWidth*scale/2)*2),h=Math.max(2,Math.round(img.naturalHeight*scale/2)*2);
+    if(scale>=1)return file;
+    if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw Error('Автоматическое уменьшение GIF не поддерживается этим WebView.');
+    wpStatus.textContent='Уменьшаю GIF…';const c=document.createElement('canvas');c.width=w;c.height=h;const ctx=c.getContext('2d');const stream=c.captureStream(24);
+    const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(x=>MediaRecorder.isTypeSupported(x))||'';
+    const rec=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream),chunks=[];
+    const done=new Promise(resolve=>{rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=()=>resolve(new Blob(chunks,{type:rec.mimeType||'video/webm'}));});
+    const ms=Math.max(1000,Math.min(30000,duration||1000)),start=performance.now();rec.start(250);
+    const draw=()=>{ctx.drawImage(img,0,0,w,h);if(performance.now()-start<ms)requestAnimationFrame(draw)};draw();
+    await new Promise(resolve=>setTimeout(resolve,ms+100));if(rec.state!=='inactive')rec.stop();
+    const blob=await done;stream.getTracks().forEach(t=>t.stop());if(blob.size>WP_MAX)throw Error('После уменьшения GIF всё ещё больше 25 МБ.');
+    return new File([blob],file.name.replace(/\.gif$/i,'.webm'),{type:'video/webm'});
+  }finally{URL.revokeObjectURL(url);}
+}wpInput.addEventListener('change',async()=>{
+ let file=wpInput.files&&wpInput.files[0];if(!file)return;
+ try{
+  let ext=file.name.split('.').pop().toLowerCase(),info;
+  if(file.size>WP_MAX)throw Error('Файл больше 25 МБ.');
+  if(['png','jpg','jpeg','webp'].includes(ext)){
+   const img=await createImageBitmap(file);info={w:img.width,h:img.height,duration:0};img.close();
+   if(!info.w||!info.h||info.w>8192||info.h>8192)throw Error('Размер изображения должен быть не больше 8192×8192.');
+  }else if(ext==='gif'){
+   info=gifMeta(new Uint8Array(await file.arrayBuffer()));if(info.duration>30000)throw Error('GIF длиннее 30 секунд.');
+   if(!info.w||!info.h||info.w>8192||info.h>8192)throw Error('Некорректный размер GIF.');
+   if(info.w>1920||info.h>1080){file=await downscaleGif(file,info.duration);ext='webm';info=await videoInfo(file);}
+  }else if(ext==='mp4'||ext==='webm'){
+   info=await videoInfo(file);if(!Number.isFinite(info.duration)||info.duration>30)throw Error('Видео должно длиться не больше 30 секунд.');
+   if(info.w>1920||info.h>1080){file=await downscaleVideo(file);ext='webm';info=await videoInfo(file);}
+  }else throw Error('Поддерживаются PNG, JPG, JPEG, WebP, GIF, MP4 и WebM.');
+  if(file.size>WP_MAX)throw Error('Файл больше 25 МБ.');
+  if(['mp4','webm'].includes(ext)&&(info.w>1920||info.h>1080))throw Error('Не удалось уменьшить разрешение до 1920×1080.');
+  const durationMs=Math.round((info.duration||0)*(ext==='gif'?1:1000));wpStatus.textContent='Сохраняю фон…';
+  const bytes=new Uint8Array(await file.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));
+  send('wallpaper-save:'+ext+':'+durationMs+':'+info.w+':'+info.h+':'+btoa(binary));wpStatus.textContent='Файл передан на импорт…';
+ }catch(e){wpStatus.textContent=e.message||'Не удалось импортировать фон.';}finally{wpInput.value='';}
+});
+const startPrefs={show_logo:true,show_clock:true,show_date:true,show_search:true};
+[['showLogo','show_logo'],['showClock','show_clock'],['showDate','show_date'],['showSearch','show_search']].forEach(([id,key])=>document.getElementById(id).addEventListener('click',()=>send('set:'+key+':'+(startPrefs[key]?'0':'1'))));
+
+// очистка истории в два клика, чтобы не снести случайно
+const wipe = document.getElementById('wipe');
+let wipeTimer = null;
+wipe.addEventListener('click', () => {
+  if (wipe.classList.contains('arm')) {
+    send('wipe');
+    wipe.classList.remove('arm');
+    wipe.textContent = 'Очистить';
+    clearTimeout(wipeTimer);
+  } else {
+    wipe.classList.add('arm');
+    wipe.textContent = 'Точно?';
+    wipeTimer = setTimeout(() => { wipe.classList.remove('arm'); wipe.textContent = 'Очистить'; }, 3000);
+  }
+});
+
+
+// ---------- внешний вид ----------
+document.querySelectorAll('#themes .opt').forEach(r =>
+  r.addEventListener('click', () => send('set:theme:' + r.dataset.v)));
+document.querySelectorAll('#swatches .sw[data-c]').forEach(b =>
+  b.addEventListener('click', () => send('set:accent:' + b.dataset.c)));
+
+const HEX = /^#[0-9a-f]{6}$/i;
+const swCustom = document.getElementById('swCustom');
+const pkModal = document.getElementById('pkModal');
+const pkSv = document.getElementById('pkSv'), pkSvK = document.getElementById('pkSvK');
+const pkHue = document.getElementById('pkHue'), pkHueK = document.getElementById('pkHueK');
+const pkPrev = document.getElementById('pkPrev'), pkHex = document.getElementById('pkHex');
+let curAccent = '#d71921';
+let pk = { h: 0, s: 1, v: 1 };
+
+function hsv2hex(h, s, v) {
+  const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); };
+  return '#' + [f(5), f(3), f(1)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
+}
+function hex2hsv(hex) {
+  const r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d) {
+    if (mx === r) h = ((g - b) / d) % 6;
+    else if (mx === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60; if (h < 0) h += 360;
+  }
+  return { h, s: mx ? d / mx : 0, v: mx };
+}
+function lum(hex) {
+  const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map(x => x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function paintPicker(fromHex) {
+  const hex = hsv2hex(pk.h, pk.s, pk.v);
+  pkSv.style.setProperty('--h', pk.h);
+  pkSvK.style.left = (pk.s * 100) + '%';
+  pkSvK.style.top = ((1 - pk.v) * 100) + '%';
+  pkHueK.style.left = (pk.h / 360 * 100) + '%';
+  pkPrev.style.background = hex;
+  if (!fromHex) pkHex.value = hex;
+  pkHex.classList.remove('bad');
+}
+function drag(el, fn) {
+  el.addEventListener('pointerdown', e => {
+    el.setPointerCapture(e.pointerId);
+    fn(e);
+    const mv = ev => fn(ev);
+    const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); };
+    el.addEventListener('pointermove', mv);
+    el.addEventListener('pointerup', up);
+  });
+}
+const clamp01 = x => Math.max(0, Math.min(1, x));
+drag(pkSv, e => {
+  const r = pkSv.getBoundingClientRect();
+  pk.s = clamp01((e.clientX - r.left) / r.width);
+  pk.v = 1 - clamp01((e.clientY - r.top) / r.height);
+  paintPicker();
+});
+drag(pkHue, e => {
+  const r = pkHue.getBoundingClientRect();
+  pk.h = clamp01((e.clientX - r.left) / r.width) * 360;
+  paintPicker();
+});
+pkHex.addEventListener('input', () => {
+  let v = pkHex.value.trim();
+  if (v && v[0] !== '#') v = '#' + v;
+  if (HEX.test(v)) { pk = hex2hsv(v); paintPicker(true); }
+  else pkHex.classList.add('bad');
+});
+let pkApply = null;
+function openPicker(title, hex, apply) {
+  pkApply = apply;
+  document.getElementById('pkTitle').textContent = title;
+  pk = hex2hsv(hex);
+  paintPicker();
+  pkModal.classList.add('on');
+  pkHex.focus(); pkHex.select();
+}
+function closePicker() { pkModal.classList.remove('on'); }
+function applyPicker() {
+  let v = pkHex.value.trim();
+  if (v && v[0] !== '#') v = '#' + v;
+  const hex = HEX.test(v) ? v.toLowerCase() : hsv2hex(pk.h, pk.s, pk.v);
+  if (pkApply) pkApply(hex);
+  closePicker();
+}
+swCustom.addEventListener('click', () => openPicker('Свой цвет акцента', curAccent, h => send('set:accent:' + h)));
+document.getElementById('pkCancel').addEventListener('click', closePicker);
+document.getElementById('pkOk').addEventListener('click', applyPicker);
+pkModal.addEventListener('mousedown', e => { if (e.target === pkModal) closePicker(); });
+document.addEventListener('keydown', e => {
+  if (!pkModal.classList.contains('on')) return;
+  if (e.key === 'Escape') closePicker();
+  if (e.key === 'Enter') applyPicker();
+});
+
+// ---------- цвет интерфейса и градиент ----------
+let look = { ui_color: '', grad_on: false, grad_a: '#2563eb', grad_b: '#9333ea', grad_angle: 135, grad_str: 55 };
+const uiCustom = document.getElementById('uiCustom');
+document.querySelectorAll('#uiSwatches .sw[data-c]').forEach(b =>
+  b.addEventListener('click', () => send('set:ui_color:' + b.dataset.c)));
+uiCustom.addEventListener('click', () =>
+  openPicker('Свой цвет интерфейса', look.ui_color || '#2563eb', h => send('set:ui_color:' + h)));
+
+const gradSwitch = document.getElementById('gradSwitch');
+gradSwitch.addEventListener('click', () => send('set:grad_on:' + (look.grad_on ? '0' : '1')));
+const gcA = document.getElementById('gcA'), gcB = document.getElementById('gcB');
+gcA.addEventListener('click', () => openPicker('Цвет градиента 1', look.grad_a, h => send('set:grad_a:' + h)));
+gcB.addEventListener('click', () => openPicker('Цвет градиента 2', look.grad_b, h => send('set:grad_b:' + h)));
+document.getElementById('gcSwap').addEventListener('click', () =>
+  send('set:grad:' + look.grad_b + ',' + look.grad_a + ',' + look.grad_angle));
+
+const gAngle = document.getElementById('gAngle'), gStr = document.getElementById('gStr');
+function bindRange(el, key, out, fmt) {
+  let last = 0;
+  el.addEventListener('input', () => {
+    out.textContent = fmt(el.value);
+    const now = performance.now();
+    // во время перетаскивания шлём предпросмотр без записи на диск, не чаще ~14 раз/с
+    if (now - last > 70) { last = now; send('live:' + key + ':' + el.value); }
+  });
+  el.addEventListener('change', () => send('set:' + key + ':' + el.value));
+}
+bindRange(gAngle, 'grad_angle', document.getElementById('gAngleV'), v => v + '°');
+bindRange(gStr, 'grad_str', document.getElementById('gStrV'), v => v + '%');
+
+const PRESETS = [
+  ['Закат', '#f97316', '#db2777', 135], ['Океан', '#0ea5e9', '#4f46e5', 135],
+  ['Лес', '#16a34a', '#0f766e', 160], ['Неон', '#8b5cf6', '#ec4899', 120],
+  ['Ночь', '#1e3a8a', '#7c3aed', 145], ['Огонь', '#dc2626', '#f59e0b', 120],
+];
+const presetsBox = document.getElementById('presets');
+PRESETS.forEach(([name, a, b, ang]) => {
+  const p = document.createElement('button');
+  p.className = 'pre';
+  p.title = name;
+  p.dataset.k = [a, b, ang].join(',');
+  p.style.setProperty('--g', 'linear-gradient(' + ang + 'deg,' + a + ',' + b + ')');
+  p.addEventListener('click', () => send('set:grad:' + p.dataset.k));
+  presetsBox.appendChild(p);
+});
+
+function renderLook(s) {
+  look = {
+    ui_color: s.ui_color || '', grad_on: !!s.grad_on, grad_a: s.grad_a, grad_b: s.grad_b,
+    grad_angle: s.grad_angle, grad_str: s.grad_str,
+  };
+  let uiPreset = !look.ui_color;
+  document.querySelectorAll('#uiSwatches .sw[data-c]').forEach(b => {
+    const on = b.dataset.c === look.ui_color;
+    uiPreset = uiPreset || on;
+    b.classList.toggle('on', on);
+  });
+  uiCustom.classList.toggle('filled', !uiPreset);
+  uiCustom.classList.toggle('on', !uiPreset);
+  uiCustom.style.setProperty('--c', look.ui_color || '#2563eb');
+  uiCustom.style.setProperty('--on-accent-c', lum(look.ui_color || '#2563eb') > 0.4 ? '#050505' : '#fff');
+
+  gradSwitch.classList.toggle('on', look.grad_on);
+  gradSwitch.setAttribute('aria-checked', String(look.grad_on));
+  document.getElementById('gradBody').classList.toggle('off', !look.grad_on);
+  gcA.style.setProperty('--c', look.grad_a);
+  gcB.style.setProperty('--c', look.grad_b);
+  const mix = c => 'color-mix(in srgb,' + c + ' ' + look.grad_str + '%,var(--gap))';
+  document.getElementById('gradPrev').style.background =
+    'linear-gradient(' + look.grad_angle + 'deg,' + mix(look.grad_a) + ',' + mix(look.grad_b) + ')';
+  if (!gAngle.matches(':active')) gAngle.value = look.grad_angle;
+  if (!gStr.matches(':active')) gStr.value = look.grad_str;
+  document.getElementById('gAngleV').textContent = look.grad_angle + '°';
+  document.getElementById('gStrV').textContent = look.grad_str + '%';
+  const key = [look.grad_a, look.grad_b, look.grad_angle].join(',');
+  presetsBox.querySelectorAll('.pre').forEach(p => p.classList.toggle('on', look.grad_on && p.dataset.k === key));
+}
+
+function render(st) {
+  const s = st.settings;
+  document.querySelectorAll('#themes .opt').forEach(r => r.classList.toggle('on', r.dataset.v === s.theme));
+  curAccent = (s.accent || '#d71921').toLowerCase();
+  let preset = false;
+  document.querySelectorAll('#swatches .sw[data-c]').forEach(b => {
+    const on = b.dataset.c === curAccent;
+    preset = preset || on;
+    b.classList.toggle('on', on);
+  });
+  swCustom.classList.toggle('filled', !preset);
+  swCustom.classList.toggle('on', !preset);
+  swCustom.style.setProperty('--c', curAccent);
+  swCustom.style.setProperty('--on-accent-c', lum(curAccent) > 0.4 ? '#050505' : '#fff');
+  document.querySelectorAll('#engines .opt').forEach(r => r.classList.toggle('on', r.dataset.v === s.search));
+  document.querySelectorAll('#limits button').forEach(b => b.classList.toggle('on', b.dataset.v === String(s.history_limit)));
+  renderLook(s);
+  document.querySelectorAll("#tabsPos button").forEach(b=>b.classList.toggle("on",b.dataset.v===s.tabs_pos));
+  document.querySelectorAll("#marksPos button").forEach(b=>b.classList.toggle("on",b.dataset.v===s.marks_pos));
+  const wpClear=document.getElementById("wallpaperClear"); if(wpClear)wpClear.disabled=!s.wallpaper;
+  if(wpStatus)wpStatus.textContent=s.wallpaper?("Установлен: "+s.wallpaper):"Фон не выбран.";
+  startPrefs.show_logo=!!s.show_logo; startPrefs.show_clock=!!s.show_clock; startPrefs.show_date=!!s.show_date; startPrefs.show_search=!!s.show_search;
+  [["showLogo","show_logo"],["showClock","show_clock"],["showDate","show_date"],["showSearch","show_search"]].forEach(([id,key])=>{const b=document.getElementById(id);b.classList.toggle("on",startPrefs[key]);b.setAttribute("aria-checked",String(startPrefs[key]));});
+  memSaver = !!s.mem_saver;
+  document.getElementById('memSwitch').classList.toggle('on', memSaver);
+  document.getElementById('memSwitch').setAttribute('aria-checked', String(memSaver));
+  document.querySelectorAll('#idleSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === String(s.tab_idle)));
+  document.getElementById('tabsLoaded').textContent = s.tabs_loaded;
+  document.getElementById('tabsTotal').textContent = s.tabs_total;
+  document.getElementById('dataPath').textContent = s.data_dir || 'Недоступна — используется временная папка';
+    const dlPath = document.getElementById('dlDirPath');
+  if (dlPath) {
+    const dir = (s.dl_dir || '').trim();
+    dlPath.textContent = dir ? 'Папка загрузок: ' + dir : 'Стандартная папка «Загрузки»';
+    dlPath.title = dir;
+  }
+}
+
+send('settings-ready');
+</script>

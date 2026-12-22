@@ -1,0 +1,208 @@
+<!doctype html><meta charset="utf-8"><title>Загрузки — Wist</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--ui-bg,var(--bg));background-attachment:fixed;color:var(--text);
+  font:13px/1.5 "SFMono-Regular",Consolas,"Liberation Mono",monospace;user-select:none;overflow:hidden}
+.tbar{height:40px;display:flex;align-items:stretch;background:var(--rail,var(--panel));border-bottom:1px solid var(--line);position:relative;z-index:5}
+.tbar .brand{display:flex;align-items:center;gap:10px;padding:0 16px}
+.tbar .brand svg{width:18px;height:18px;flex:none}
+.tbar .ttl{font-size:12px;font-weight:700;letter-spacing:2px}
+.tbar .ttl i{font-style:normal;color:var(--accent)}
+.tbar .grow{flex:1}
+.win-ctl{display:flex;align-self:stretch}
+.win-btn{width:46px;height:100%;border:0;background:transparent;color:var(--mid);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:background .12s ease,color .12s ease}
+.win-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.win-btn:hover{background:var(--s3);color:var(--hi)}
+.win-btn.close:hover{background:var(--accent);color:var(--on-accent)}
+
+  .wrap{display:flex;flex-direction:column;height:calc(100% - 40px);padding:22px 24px 18px;gap:12px}
+  .head{display:flex;align-items:center;gap:10px;flex:none}
+  .head h1{font-size:18px;font-weight:600;margin:0;white-space:nowrap}
+  .head .d{font-size:11px;color:var(--lo);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+  .head .grow{flex:1}
+  .search{width:230px;height:32px;padding:0 10px;border:1px solid var(--bd);border-radius:7px;background:var(--bg0);color:var(--hi);font:inherit;font-size:12px;outline:none;user-select:text}
+.search:focus{border-color:var(--accent)}
+.search::placeholder{color:var(--lo)}
+.btn{border:1px solid var(--bd);border-radius:8px;background:var(--s2);color:var(--tx);font:inherit;font-size:12px;padding:7px 12px;cursor:pointer;white-space:nowrap;transition:border-color .12s ease,background .12s ease,color .12s ease}
+.btn:hover{border-color:var(--accent);color:var(--hi)}
+.btn.danger:hover,.btn.danger.arm{border-color:var(--dg-bd);background:var(--dg-bg);color:var(--dg-tx)}
+
+.card{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.list{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--bd2) transparent}
+.empty{padding:52px 16px;text-align:center;color:var(--lo);font-size:12px;line-height:1.8}
+.item{display:flex;align-items:center;gap:14px;padding:12px 16px;border-bottom:1px solid var(--s3);cursor:pointer;transition:background .12s ease}
+.item:last-child{border-bottom:0}
+.item:hover{background:var(--s2)}
+.ico{width:38px;height:38px;flex:none;border:1px solid var(--bd);border-radius:9px;background:var(--s1);color:var(--mid);display:flex;align-items:center;justify-content:center}
+.ico svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.item.done .ico{border-color:var(--ok-bd);color:var(--ok-tx)}
+.item.err .ico{border-color:var(--dg-bd);color:var(--dg-tx)}
+.item.work .ico{border-color:var(--ac-bd);color:var(--accent)}
+.info{flex:1;min-width:0}
+.name{color:var(--hi);font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.src{color:var(--mid);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.path{color:var(--lo);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:text}
+.side{display:flex;align-items:center;gap:10px;flex:none}
+.st{font-size:10px;letter-spacing:1px;text-transform:uppercase;padding:3px 8px;border:1px solid var(--bd);border-radius:999px;color:var(--mid);white-space:nowrap}
+.st.done{color:var(--ok-tx);border-color:var(--ok-bd)}
+.st.err{color:var(--dg-tx);border-color:var(--dg-bd)}
+.st.work{color:var(--accent);border-color:var(--ac-bd);background:var(--ac-bg)}
+.acts{display:flex;gap:6px}
+.acts .btn{padding:4px 9px;font-size:11px;border-radius:7px}
+.workbar{position:relative;height:2px;margin-top:6px;border-radius:999px;background:var(--track);overflow:hidden}
+.workbar b{position:absolute;top:0;left:0;display:block;width:38%;height:100%;border-radius:999px;background:var(--accent);animation:dlIndeterminate 1.1s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes dlIndeterminate{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}}
+@media (prefers-reduced-motion:reduce){.workbar b{animation:none}}
+</style>
+<style id="wist-theme">/*__THEME__*/</style>
+
+<header class="tbar" id="tbar">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+    <span class="ttl">ЗАГРУЗКИ<i>●</i></span>
+  </div>
+  <div class="grow"></div>
+  <div class="win-ctl">
+    <button class="win-btn" title="Свернуть" onclick="send('dw-min')"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button class="win-btn" title="Развернуть / восстановить" onclick="send('dw-toggle-max')"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg></button>
+    <button class="win-btn close" title="Закрыть" onclick="send('dw-close')"><svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg></button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="head">
+    <h1>Недавние загрузки</h1>
+    <div class="grow"></div>
+    <input id="q" class="search" type="text" placeholder="Поиск по загрузкам" autocomplete="off" spellcheck="false">
+    <button class="btn danger" id="clear">Очистить список</button>
+  </div>
+  <div class="card">
+    <div class="list" id="list"></div>
+  </div>
+</div>
+
+<script>
+const send = m => window.ipc.postMessage(m);
+const list = document.getElementById('list');
+const q = document.getElementById('q');
+const clearBtn = document.getElementById('clear');
+const FILE_SVG = '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>';
+
+let state = null;
+
+function hostOf(u) {
+  try { return new URL(u).hostname || u; } catch (e) { return u || ''; }
+}
+
+function emptyEl(text) {
+  const e = document.createElement('div');
+  e.className = 'empty';
+  e.textContent = text;
+  return e;
+}
+
+function itemEl(d) {
+  const work = d.status === 'качается';
+  const ok = d.status === 'готово';
+  const row = document.createElement('div');
+  row.className = 'item ' + (ok ? 'done' : (work ? 'work' : 'err'));
+  row.title = 'Открыть файл';
+  row.onclick = () => send('open-file:' + d.index);
+
+  const ico = document.createElement('div');
+  ico.className = 'ico';
+  ico.innerHTML = FILE_SVG;
+  row.append(ico);
+
+  const info = document.createElement('div');
+  info.className = 'info';
+  const name = document.createElement('div');
+  name.className = 'name';
+  name.textContent = d.name || d.path;
+  const src = document.createElement('div');
+  src.className = 'src';
+  src.textContent = hostOf(d.url);
+  const path = document.createElement('div');
+  path.className = 'path';
+  path.textContent = d.path;
+  path.title = d.path;
+  info.append(name, src, path);
+  if (work) {
+    const bar = document.createElement('div');
+    bar.className = 'workbar';
+    bar.append(document.createElement('b'));
+    info.append(bar);
+  }
+  row.append(info);
+
+  const side = document.createElement('div');
+  side.className = 'side';
+  const st = document.createElement('span');
+  st.className = 'st ' + (ok ? 'done' : (work ? 'work' : 'err'));
+  st.textContent = d.status;
+  const acts = document.createElement('div');
+  acts.className = 'acts';
+  const openB = document.createElement('button');
+  openB.className = 'btn';
+  openB.textContent = 'Открыть';
+  openB.onclick = e => { e.stopPropagation(); send('open-file:' + d.index); };
+  const folderB = document.createElement('button');
+  folderB.className = 'btn';
+  folderB.textContent = 'Папка';
+  folderB.title = 'Показать файл в папке';
+  folderB.onclick = e => { e.stopPropagation(); send('folder:' + d.index); };
+  acts.append(openB, folderB);
+  side.append(st, acts);
+  row.append(side);
+  return row;
+}
+
+let lastDraw = '';
+window.render = function (st) {
+  state = st;
+  const all = (st && st.downloads) || [];
+  const qv = q.value.trim().toLowerCase();
+    const key = JSON.stringify([all, qv]);
+    if (key === lastDraw) return;
+  lastDraw = key;
+  const shown = all.filter(d =>
+    !qv || (d.name || '').toLowerCase().includes(qv) || (d.path || '').toLowerCase().includes(qv));
+
+  if (!all.length) {
+    list.replaceChildren(emptyEl('Пока нет загрузок. Скачайте файл — он появится здесь.'));
+  } else if (!shown.length) {
+    list.replaceChildren(emptyEl('Ничего не найдено'));
+  } else {
+    list.replaceChildren(...shown.map(itemEl));
+  }
+};
+
+q.addEventListener('input', () => { if (state) window.render(state); });
+
+let clearTimer = 0;
+clearBtn.addEventListener('click', () => {
+  if (clearBtn.classList.contains('arm')) {
+    clearBtn.classList.remove('arm');
+    clearBtn.textContent = 'Очистить список';
+    clearTimeout(clearTimer);
+    send('dw-clear');
+  } else {
+    clearBtn.classList.add('arm');
+    clearBtn.textContent = 'Точно?';
+    clearTimer = setTimeout(() => {
+      clearBtn.classList.remove('arm');
+      clearBtn.textContent = 'Очистить список';
+    }, 3000);
+  }
+});
+
+const tbar = document.getElementById('tbar');
+tbar.addEventListener('mousedown', e => {
+  if (e.button === 0 && (e.target === tbar || e.target.classList.contains('grow'))) send('dw-drag');
+});
+tbar.addEventListener('dblclick', e => {
+  if (e.target === tbar || e.target.classList.contains('grow')) send('dw-toggle-max');
+});
+
+send('dw-ready');
+</script>

@@ -1,0 +1,1302 @@
+<!doctype html><meta charset="utf-8">
+<style>
+:root{
+  --left-w:48px;
+  --right-w:48px;
+  --top-h:52px;
+}
+*{box-sizing:border-box}
+html{background:var(--ui-bg,var(--gap));background-attachment:fixed}
+body{
+  margin:0;
+  width:100vw;
+  height:100vh;
+  background:transparent;
+  color:var(--text);
+  font:12px/1.45 "SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  overflow:hidden;
+  user-select:none;
+}
+
+.left{
+  position:fixed;
+  top:var(--top-h);
+  left:0;
+  width:var(--left-w);
+  height:calc(100vh - var(--top-h));
+  padding:10px 0;
+  background:var(--rail,var(--panel));
+  border-right:1px solid var(--line);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+  z-index:20;
+}
+.brand-mini{
+  width:32px;
+  height:32px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  margin-bottom:2px;
+  padding:0;
+  border:1px solid transparent;
+  border-radius:8px;
+  background:transparent;
+  cursor:pointer;
+}
+.brand-mini:hover{border-color:var(--accent);background:var(--s2)}
+.brand-mini:active{border-color:var(--accent)}
+.mark{width:20px;height:20px;flex:none}
+
+.new-tab-mini{
+  width:32px;
+  height:32px;
+  border:1px solid transparent;
+  border-radius:7px;
+  background:transparent;
+  color:var(--mid);
+  font-size:18px;
+  line-height:1;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.new-tab-mini:hover{
+  border-color:var(--accent);
+  background:var(--s2);
+  color:var(--hi);
+}
+
+#tabs{
+  flex:1;
+  width:100%;
+  overflow-y:auto;
+  overflow-x:hidden;
+  scrollbar-width:none;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+  padding:2px 0;
+}
+#tabs::-webkit-scrollbar{display:none}
+
+.tab-chip{
+  position:relative;
+  width:34px;
+  height:34px;
+  border-radius:8px;
+  border:1px solid transparent;
+  background:var(--s1);
+  color:var(--mid);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  font-size:11px;
+  font-weight:700;
+  flex:none;
+}
+.tab-chip:hover{
+  border-color:var(--accent);
+  background:var(--s2);
+  color:var(--hi);
+}
+.tab-chip.on{
+  border-color:var(--bd2);
+  background:var(--s2);
+  color:var(--hi);
+}
+.tab-chip.on:hover{border-color:var(--accent)}
+.tab-chip.on::before{
+  content:"";
+  position:absolute;
+  left:-7px;
+  top:8px;
+  bottom:8px;
+  width:3px;
+  border-radius:2px;
+  background:var(--accent);
+}
+.tab-chip img.fav{
+  width:16px;
+  height:16px;
+  border-radius:3px;
+  object-fit:contain;
+  pointer-events:none;
+}
+.tab-chip .tab-x{
+  position:absolute;
+  top:-4px;
+  right:-4px;
+  width:15px;
+  height:15px;
+  border-radius:50%;
+  border:1px solid var(--bd2);
+  background:var(--s2);
+  color:var(--tx);
+  font-size:11px;
+  line-height:1;
+  padding:0;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+}
+.tab-chip:hover .tab-x{display:flex}
+.tab-chip .tab-x:hover{
+  background:var(--accent);
+  border-color:var(--accent);
+  color:var(--on-accent);
+}
+.tab-chip.dragging{opacity:.35}
+.tab-chip.sleep:not(.on){opacity:.5}
+.tab-chip.drag-over{box-shadow:0 -2px 0 var(--accent)}
+
+.left-footer{
+  width:100%;
+  padding-top:8px;
+  border-top:1px solid var(--line);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+}
+.icon-rail-btn{
+  position:relative;
+  width:34px;
+  height:34px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:var(--s1);
+  color:var(--tx);
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:0;
+}
+.icon-rail-btn svg{
+  width:15px;
+  height:15px;
+  stroke:currentColor;
+  fill:none;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.icon-rail-btn:hover,.icon-rail-btn.active{
+  border-color:var(--accent);
+  background:var(--s2);
+  color:var(--hi);
+}
+.icon-rail-btn.active{border-color:var(--accent)}
+.dl-badge{
+  position:absolute;
+  top:-3px;
+  right:-3px;
+  width:9px;
+  height:9px;
+  border-radius:999px;
+  background:var(--accent);
+  display:none;
+}
+.dl-badge.show{display:flex}
+
+.top{
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  height:var(--top-h);
+  padding:8px 0 8px 12px;
+  background:var(--rail,var(--panel));
+  border-bottom:1px solid var(--line);
+  display:flex;
+  align-items:center;
+  gap:6px;
+  z-index:30;
+}
+.top-btn{
+  height:34px;
+  min-width:34px;
+  padding:0 9px;
+  border:1px solid var(--line);
+  border-radius:7px;
+  background:var(--s1);
+  color:var(--tx);
+  font-family:inherit;
+  font-size:13px;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  white-space:nowrap;
+}
+.top-btn:hover{border-color:var(--accent);background:var(--s2);color:var(--hi)}
+.top-btn.reload{color:var(--hi);border-color:var(--ac-bd);background:var(--ac-bg);font-size:15px}
+.top-btn.reload:hover{border-color:var(--accent)}
+.top-btn .dot{
+  width:6px;height:6px;border-radius:50%;
+  background:var(--accent);display:inline-block;
+}
+
+.bm-star.on svg{fill:var(--accent);stroke:var(--accent)}
+/* мини-приложения и значок музыки */
+.mini-btn.run::after{content:"";position:absolute;bottom:3px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--accent)}
+#musicBtn{display:none;color:var(--accent)}
+#musicBtn .eq{display:none}
+#musicBtn.playing .eq{display:inline-flex}
+#musicBtn.playing .note{display:none}
+.eq{align-items:flex-end;gap:2px;height:14px}
+.eq b{display:block;width:3px;height:30%;border-radius:1px;background:currentColor}
+.playing .eq b{animation:eq .9s ease-in-out infinite}
+.eq b:nth-child(2){animation-delay:-.3s}
+.eq b:nth-child(3){animation-delay:-.6s}
+@keyframes eq{0%,100%{height:25%}50%{height:100%}}
+.top-btn svg{
+  width:16px;height:16px;stroke:currentColor;fill:none;
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+}
+.drag{flex:0 0 12px;height:100%}
+.drag.grow{flex:1 1 40px}
+.win-ctl{display:flex;align-self:stretch;margin:-8px 0 -8px 6px}
+.win-btn{
+  width:46px;height:100%;border:0;background:transparent;color:var(--mid);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;padding:0;
+}
+.win-btn svg{
+  width:14px;height:14px;stroke:currentColor;fill:none;
+  stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;
+}
+.win-btn:hover{background:var(--s3);color:var(--hi)}
+.win-btn.close:hover{background:var(--accent);color:var(--on-accent)}
+#url{
+  flex:0 1 440px;
+  min-width:160px;
+  height:34px;
+  padding:0 11px;
+  border:1px solid var(--bd);
+  border-radius:7px;
+  background:var(--bg0);
+  color:var(--hi);
+  font-family:inherit;
+  font-size:11px;
+  outline:none;
+}
+#url:focus{border-color:var(--accent)}
+
+.right{
+  position:fixed;
+  top:var(--top-h);
+  right:0;
+  width:var(--right-w);
+  height:calc(100vh - var(--top-h));
+  padding:10px 0;
+  background:var(--rail,var(--panel));
+  border-left:1px solid var(--line);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+  z-index:20;
+}
+.right-top{
+  width:100%;
+  padding:0 0 6px;
+  border-bottom:1px solid var(--line);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+  position:relative;
+}
+#marks{
+  flex:1;
+  width:100%;
+  overflow-y:auto;
+  overflow-x:hidden;
+  scrollbar-width:none;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+  padding:2px 0;
+}
+#marks::-webkit-scrollbar{display:none}
+.bm-chip{
+  position:relative;
+  width:34px;
+  height:34px;
+  border-radius:8px;
+  border:1px solid transparent;
+  background:var(--s1);
+  color:var(--mid);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  font-size:11px;
+  font-weight:700;
+  flex:none;
+}
+.bm-chip:hover{
+  border-color:var(--accent);
+  background:var(--s2);
+  color:var(--hi);
+}
+.bm-chip img.fav{
+  width:16px;
+  height:16px;
+  border-radius:3px;
+  object-fit:contain;
+  pointer-events:none;
+}
+.bm-chip .bm-x{
+  position:absolute;
+  top:-4px;
+  right:-4px;
+  width:15px;
+  height:15px;
+  border-radius:50%;
+  border:1px solid var(--bd2);
+  background:var(--s2);
+  color:var(--tx);
+  font-size:11px;
+  line-height:1;
+  padding:0;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+}
+.bm-chip:hover .bm-x{display:flex}
+.bm-chip .bm-x:hover{
+  background:var(--accent);
+  border-color:var(--accent);
+  color:var(--on-accent);
+}
+.bm-chip.dragging{opacity:.35}
+.bm-chip.drag-over{box-shadow:0 -2px 0 var(--accent)}
+
+.bm-menu{
+  position:fixed;
+  top:calc(var(--top-h) + 6px);
+  right:calc(var(--right-w) + 8px);
+  width:270px;
+  background:var(--s2);
+  border:1px solid var(--bd);
+  border-radius:10px;
+  box-shadow:0 16px 38px rgba(0,0,0,.82);
+  padding:6px;
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  z-index:2147483647;
+  opacity:0;
+  transform:translateY(-6px) scale(.98);
+  transform-origin:top right;
+  pointer-events:none;
+  visibility:hidden;
+  transition:opacity .16s ease, transform .2s cubic-bezier(.22,1,.36,1), visibility .16s linear;
+}
+.bm-menu.open{
+  opacity:1;
+  transform:translateY(0) scale(1);
+  pointer-events:auto;
+  visibility:visible;
+}
+.bm-menu-item{
+  width:100%;
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  color:var(--tx);
+  font-family:inherit;
+  font-size:11px;
+  padding:8px 10px;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  text-align:left;
+}
+.bm-menu-item:hover{
+  background:var(--s3);
+  color:var(--hi);
+}
+.bm-menu-item .left-part{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  min-width:0;
+}
+.bm-menu-item svg{
+  width:14px;
+  height:14px;
+  stroke:currentColor;
+  fill:none;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  flex:none;
+}
+.bm-menu-item .k{
+  color:var(--muted);
+  font-size:10px;
+  flex:none;
+}
+.bm-menu-sep{
+  height:1px;
+  background:var(--s3);
+  margin:4px 6px;
+}
+
+.row{
+  display:flex;align-items:center;min-height:30px;
+  border-bottom:1px solid var(--ln3);color:var(--mid);cursor:grab;
+}
+.row span{
+  flex:1;min-width:0;padding:6px 4px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;
+}
+.row.on{color:var(--hi)}
+.row.on span:before{
+  content:"";display:inline-block;width:5px;height:5px;
+  margin:0 8px 1px 0;border-radius:50%;background:var(--accent);
+}
+.row:not(.on) span:before{
+  content:"";display:inline-block;width:5px;height:5px;
+  margin:0 8px 1px 0;border-radius:50%;background:var(--bd2);
+}
+.row button{
+  width:20px;height:20px;border:0;background:transparent;
+  color:var(--lo);font-size:14px;cursor:pointer;
+}
+.row button:hover{color:var(--hi)}
+.row.dragging{opacity:0.35}
+.row.drag-over{border-top:2px solid var(--accent)}
+
+.drawer{
+  position:fixed;
+  bottom:14px;
+  left:calc(var(--left-w) + 8px);
+  width:340px;
+  max-height:420px;
+  background:var(--s1);
+  border:1px solid var(--bd);
+  border-radius:8px;
+  box-shadow:0 14px 34px rgba(0,0,0,.75);
+  display:flex;
+  flex-direction:column;
+  z-index:2147483647;
+  overflow:hidden;
+  opacity:0;
+  transform:translateY(10px) scale(.98);
+  pointer-events:none;
+  visibility:hidden;
+  transition:opacity .2s cubic-bezier(.22,1,.36,1), transform .24s cubic-bezier(.22,1,.36,1), visibility .2s linear;
+}
+.drawer.open{
+  opacity:1;
+  transform:translateY(0) scale(1);
+  pointer-events:auto;
+  visibility:visible;
+}
+.drawer-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:9px 12px;border-bottom:1px solid var(--s3);
+  font-size:10px;font-weight:700;letter-spacing:1.4px;color:var(--mid);
+}
+.drawer-head-actions{display:flex;gap:6px}
+.drawer-head button{
+  border:1px solid var(--bd);border-radius:5px;
+  background:var(--s2);color:var(--tx);font-family:inherit;
+  font-size:10px;padding:3px 7px;cursor:pointer;
+}
+.drawer-head button:hover{border-color:var(--lo);color:var(--hi)}
+.drawer-head button.danger:hover{border-color:var(--dg-bd);background:var(--dg-bg);color:var(--dg-tx)}
+.drawer-list{
+  overflow:auto;padding:4px 10px 8px;
+  scrollbar-width:thin;scrollbar-color:var(--bd2) transparent;
+}
+.drawer-item{
+  display:flex;flex-direction:column;
+  padding:6px 4px;border-bottom:1px solid var(--ln3);
+  cursor:pointer;
+}
+.drawer-item:hover{background:var(--s2);border-radius:4px}
+.drawer-item .title{
+  color:var(--tx);font-size:11px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.drawer-item .sub{
+  color:var(--lo);font-size:9px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.empty{padding:16px 6px;color:var(--lo);font-size:11px;text-align:center}
+
+.dl-pop{
+  position:fixed;
+  bottom:96px;
+  left:7px;
+  width:34px;
+  max-height:340px;
+  display:flex;
+  flex-direction:column-reverse;
+  align-items:center;
+  gap:8px;
+  z-index:2147483647;
+  overflow:visible;
+  pointer-events:none;
+  visibility:hidden;
+}
+.dl-pop.open{
+  pointer-events:auto;
+  visibility:visible;
+}
+.dl-file-icon{
+  width:34px;
+  height:34px;
+  border-radius:8px;
+  border:1px solid var(--bd);
+  background:var(--s1);
+  color:var(--hi);
+  box-shadow:0 8px 20px rgba(0,0,0,.65);
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:0;
+  opacity:0;
+  transform:translateY(14px) scale(.86);
+  transition:opacity .2s cubic-bezier(.22,1,.36,1), transform .24s cubic-bezier(.22,1,.36,1), border-color .15s ease, background .15s ease;
+}
+.dl-pop.open .dl-file-icon{
+  opacity:1;
+  transform:translateY(0) scale(1);
+}
+.dl-file-icon:hover{
+  border-color:var(--muted);
+  background:var(--s3);
+  transform:translateY(-1px) scale(1.05);
+}
+.dl-file-icon svg{
+  width:17px;
+  height:17px;
+  stroke:currentColor;
+  fill:none;
+  stroke-width:1.7;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.dl-file-icon.done{
+  border-color:var(--ok-bd);
+  color:var(--ok-tx);
+}
+.dl-file-icon.err{
+  border-color:var(--dg-bd);
+  color:var(--dg-tx);
+}
+
+.dl-progress-track{
+  position:absolute;
+  left:4px;
+  right:4px;
+  bottom:3px;
+  height:2px;
+  border-radius:999px;
+  background:var(--track);
+  overflow:hidden;
+  opacity:0;
+  transition:opacity .2s ease;
+  pointer-events:none;
+}
+.dl-progress-track.active{opacity:1}
+.dl-progress-bar{
+  display:block;
+  width:38%;
+  height:100%;
+  background:var(--accent);
+  border-radius:999px;
+  animation:dlIndeterminate 1.05s cubic-bezier(.4,0,.2,1) infinite;
+}
+.dl-progress-bar.done{
+  width:100%;
+  animation:none;
+  transition:width .25s ease;
+}
+@keyframes dlIndeterminate{
+  0%{transform:translateX(-110%)}
+  100%{transform:translateX(320%)}
+}
+@keyframes dlBtnLand{
+  0%{transform:scale(1)}
+  45%{transform:scale(1.12);border-color:var(--accent)}
+  100%{transform:scale(1)}
+}
+.icon-rail-btn.landed{
+  animation:dlBtnLand .32s cubic-bezier(.22,1,.36,1);
+}
+.dl-fly-layer{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:2147483647;
+  overflow:hidden;
+}
+.dl-fly-orb{
+  position:fixed;
+  width:24px;
+  height:24px;
+  border-radius:999px;
+  background:var(--accent);
+  color:var(--on-accent);
+  box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 55%,transparent);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  transform:translate(-50%,-50%) scale(.9);
+  transition:left .46s cubic-bezier(.22,1,.36,1), top .46s cubic-bezier(.22,1,.36,1), transform .46s cubic-bezier(.22,1,.36,1), opacity .18s ease .36s;
+  opacity:1;
+}
+.dl-fly-orb svg{
+  width:13px;
+  height:13px;
+  stroke:var(--on-accent);
+  fill:none;
+  stroke-width:2.5;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+
+
+.overlay-scrim{
+  position:fixed;
+  top:var(--top-h);
+  left:var(--left-w);
+  right:var(--right-w);
+  bottom:0;
+  background:var(--scrim);
+  backdrop-filter:blur(2px);
+  opacity:0;
+  pointer-events:none;
+  visibility:hidden;
+  transition:opacity .16s ease, visibility .16s linear;
+  z-index:2147483646;
+}
+.overlay-scrim.open{
+  opacity:1;
+  pointer-events:auto;
+  visibility:visible;
+}
+
+.brand-mini,.new-tab-mini,.tab-chip,.icon-rail-btn,.top-btn,.bm-chip,.win-btn{transition:border-color .12s ease,background .12s ease,color .12s ease}
+
+/* кнопки без рамки и фона, рамка только при наведении */
+.top-btn,
+.icon-rail-btn,
+.tab-chip,
+.bm-chip,
+.top-btn.reload{
+  background:transparent;
+  border-color:transparent;
+}
+.top-btn:hover,
+.icon-rail-btn:hover,
+.icon-rail-btn.active,
+.tab-chip:hover,
+.bm-chip:hover,
+.top-btn.reload:hover{
+  background:transparent;
+  border-color:var(--accent);
+}
+/* активная вкладка: без рамки и фона, видна по полоске слева */
+.tab-chip.on{
+  background:transparent;
+  border-color:transparent;
+}
+.tab-chip.on:hover{border-color:var(--accent)}
+
+/* Панели можно переносить наверх независимо друг от друга */
+.top{top:0;height:52px}
+body.tabs-top .left{
+  top:52px;left:0;right:0;width:100vw;height:32px;padding:2px 8px;
+  flex-direction:row;justify-content:flex-start;border-right:0;border-bottom:1px solid var(--line);
+}
+body.tabs-top #tabs{
+  width:auto;height:100%;min-width:0;flex:1;flex-direction:row;align-items:center;
+  overflow-x:auto;overflow-y:hidden;padding:0 4px;
+}
+body.tabs-top .brand-mini,body.tabs-top .new-tab-mini{flex:none;width:28px;height:28px}
+body.tabs-top .tab-chip{width:30px;height:28px;border-radius:7px;font-size:10px}
+body.tabs-top .left{gap:4px}
+body.tabs-top .left-footer{gap:4px}
+body.tabs-top .left-footer{
+  width:auto;padding:0 0 0 8px;border-top:0;border-left:1px solid var(--line);
+  flex-direction:row;align-items:center;gap:6px;
+}
+body.tabs-top .tab-chip.on::before{
+  left:7px;right:7px;top:auto;bottom:-5px;width:auto;height:3px;
+}
+body.tabs-top .top{top:0}
+.top-utility{display:none;align-items:center;gap:4px;flex:none}
+.top-utility .icon-rail-btn{width:30px;height:30px}
+body.tabs-top .top-utility{display:flex}
+body.tabs-top .left-footer{display:none}
+body.tabs-top .win-ctl{position:static;align-self:center;height:34px;margin:0 4px 0 8px;z-index:40;gap:2px}
+body.tabs-top .win-btn{width:36px;height:34px;border-radius:7px;flex:none}
+body.tabs-top .win-btn svg{width:13px;height:13px}
+body.tabs-top .top{position:relative;padding-right:116px}
+body.tabs-top .top .win-ctl{position:absolute;right:0;top:0;height:52px;margin:0;display:flex;align-items:center;z-index:100}
+body.tabs-top .top .win-btn{height:34px;margin:0 2px}
+body.marks-top .right{
+  top:52px;left:0;right:0;width:100vw;height:32px;
+  padding:3px 8px;flex-direction:row;align-items:center;border-left:0;border-top:1px solid var(--line);
+}
+body.marks-top .right-top{
+  width:auto;padding:0 8px 0 0;border-bottom:0;border-right:1px solid var(--line);
+  flex-direction:row;align-items:center;
+}
+body.marks-top #marks{
+  width:auto;height:100%;min-width:0;flex:1;flex-direction:row;align-items:center;
+  overflow-x:auto;overflow-y:hidden;padding:0 4px;
+}
+body.tabs-top.marks-top .right{top:84px}
+body.marks-top .right{z-index:25}
+body.marks-top .bm-chip{width:28px;height:28px;border-radius:7px;font-size:10px}
+</style>
+<style id="wist-theme">/*__THEME__*/.wist-update-toast{position:fixed;left:80px;right:auto;top:66px;z-index:99999;width:min(340px,calc(100vw - 100px));padding:15px;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:14px;box-shadow:0 16px 48px #0007;font:13px/1.45 system-ui,sans-serif;animation:wistUpdateIn .22s ease-out}
+.wist-update-head{display:flex;align-items:center;gap:11px}.wist-update-head>div{min-width:0;flex:1}.wist-update-head b{display:block;font-size:13px}.wist-update-head small{display:block;margin-top:3px;color:var(--muted);font-size:11px}.wist-update-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:var(--ac-bg);color:var(--accent);font-size:21px;font-weight:700}.wist-update-x{border:0;background:transparent;color:var(--muted);font-size:21px;cursor:pointer}.wist-update-actions{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:14px}.wist-update-actions button,.wist-update-actions a{border:1px solid var(--bd);border-radius:8px;padding:7px 11px;background:transparent;color:var(--tx);font:inherit;text-decoration:none;cursor:pointer}.wist-update-actions .wist-update-open{background:var(--accent);border-color:var(--accent);color:white;font-weight:600}@keyframes wistUpdateIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}.wist-update-toast{top:80px;left:80px;width:min(560px,calc(100vw - 100px));padding:8px 10px;display:flex;align-items:center;gap:10px}
+.wist-update-head{flex:1;min-width:0;gap:8px}.wist-update-head small{display:none}.wist-update-icon{width:26px;height:26px;flex:none;font-size:17px}
+.wist-update-actions{margin:0;gap:5px;flex:none}.wist-update-actions button,.wist-update-actions a{padding:5px 8px;font-size:11px;white-space:nowrap}.wist-update-toast{position:fixed;top:64px;right:16px;left:auto;z-index:99999;width:min(340px,calc(100vw - 32px));display:block;padding:14px 15px;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:13px;box-shadow:0 12px 34px #0006;font:12px/1.45 system-ui,sans-serif;animation:wistUpdateIn .2s ease-out}
+.wist-update-head{display:flex;align-items:center;gap:10px}.wist-update-head>div{flex:1;min-width:0}.wist-update-head b{display:block;font-size:13px;font-weight:650}.wist-update-head small{display:block;margin-top:3px;color:var(--mid);font-size:11px}.wist-update-icon{width:32px;height:32px;display:grid;place-items:center;flex:none;border-radius:9px;background:var(--ac-bg);color:var(--accent);font-size:19px;font-weight:700}.wist-update-x{width:26px;height:26px;border:0;border-radius:7px;background:transparent;color:var(--mid);font-size:19px;line-height:1;cursor:pointer}.wist-update-x:hover{background:var(--s2);color:var(--hi)}.wist-update-actions{display:flex;justify-content:flex-end;align-items:center;gap:7px;margin-top:12px}.wist-update-actions button,.wist-update-actions a{border:1px solid var(--bd);border-radius:7px;padding:7px 10px;background:var(--s2);color:var(--tx);font:inherit;font-size:11px;text-decoration:none;cursor:pointer}.wist-update-actions .wist-update-open{background:var(--accent);border-color:var(--accent);color:white;font-weight:650}.wist-update-toast{left:80px!important;right:auto!important;top:170px!important;width:min(340px,calc(100vw - 112px))!important}.wist-update-toast{top:80px!important;left:80px!important;right:auto!important;width:min(520px,calc(100vw - 112px))!important;height:40px!important;min-height:40px;display:flex!important;align-items:center;gap:9px;padding:5px 8px!important;border-radius:9px!important;overflow:hidden}
+.wist-update-head{flex:1;min-width:0;gap:7px}.wist-update-head small{display:none!important}.wist-update-head b{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.wist-update-icon{width:26px;height:26px;font-size:15px}.wist-update-x{width:22px;height:22px;font-size:16px}.wist-update-actions{margin:0!important;gap:5px}.wist-update-actions button,.wist-update-actions a{padding:5px 7px!important;font-size:10px!important;white-space:nowrap}
+/* Keep update toast fully inside the native top WebView area. */
+.wist-update-toast{top:48px!important;left:80px!important;right:auto!important;width:min(520px,calc(100vw - 112px))!important;height:38px!important;min-height:38px!important;max-height:38px!important;box-sizing:border-box!important;overflow:hidden!important;padding:4px 8px!important;}
+.wist-update-head{min-height:28px!important;}
+.wist-update-actions{flex:none!important;}
+</style>
+
+<aside class="left">
+  <button class="brand-mini" title="Главная страница" onclick="send('home')">
+    <svg class="mark" viewBox="0 0 1024 1024" aria-hidden="true">
+      <path d="M 159 373 L 238 373 Q 256 373 266 388 L 360 520 L 311 587 L 159 373 Z" style="fill:var(--accent)"/>
+      <path d="M 322 595 L 474 388 Q 484 373 502 373 L 522 373 Q 540 373 550 388 L 654 532 L 758 388 Q 768 373 786 373 L 865 373 L 693 612 Q 674 638 648 638 Q 622 638 603 612 L 512 486 L 421 612 Q 402 638 376 638 Q 350 638 331 612 L 322 595 Z" style="fill:var(--logo)"/>
+    </svg>
+  </button>
+  <button class="new-tab-mini" title="Новая вкладка (Ctrl+T)" onclick="send('new')">+</button>
+  <div id="tabs"></div>
+  <div class="left-footer">
+    <div id="dlZone">
+      <button id="dlBtn" class="icon-rail-btn" title="Недавние загрузки">
+        <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+        <span class="dl-progress-track"><span id="dlProgressBar" class="dl-progress-bar"></span></span>
+        <span id="dlBadge" class="dl-badge"></span>
+      </button>
+    </div>
+    <button id="histBtn" class="icon-rail-btn" title="История браузера">
+      <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+    </button>
+  </div>
+</aside>
+
+<header class="top">
+  <button class="top-btn" title="Назад" onclick="send('back')">←</button>
+  <button class="top-btn" title="Вперёд" onclick="send('forward')">→</button>
+  <button class="top-btn reload" title="Обновить" onclick="send('reload')">↻</button>
+  <div class="drag"></div>
+  <input id="url" placeholder="Адрес или поисковый запрос" autocomplete="off" spellcheck="false">
+  <div class="drag grow"></div>
+  <button class="icon-rail-btn mini-btn" data-mini="spotify" title="Spotify (ПКМ — выгрузить)">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M7.5 9.5c3-1 6.5-.7 9 .8"/><path d="M8 12.6c2.5-.7 5.2-.5 7.5.8"/><path d="M8.6 15.4c2-.5 4-.3 5.8.6"/></svg>
+  </button>
+  <button class="icon-rail-btn mini-btn" data-mini="yandex" title="Яндекс Музыка (ПКМ — выгрузить)">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg>
+  </button>
+  <button id="musicBtn" class="icon-rail-btn">
+    <svg class="note" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
+    <i class="eq"><b></b><b></b><b></b></i>
+  </button>
+  <button id="bmMoreBtn" class="icon-rail-btn" title="Меню">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.6" fill="currentColor" stroke="none"/></svg>
+  </button>
+  <div id="topUtility" class="top-utility"></div>
+  <div class="win-ctl">
+    <button class="win-btn" title="Свернуть" onclick="send('min')">
+      <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+    </button>
+    <button class="win-btn" title="Развернуть / восстановить" onclick="send('toggle-max')">
+      <svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
+    </button>
+    <button class="win-btn close" title="Закрыть" onclick="send('quit')">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
+    </button>
+  </div>
+</header>
+
+<aside class="right">
+  <div class="right-top">
+    <button id="bmAddBtn" class="icon-rail-btn bm-star" title="В избранное">
+      <svg viewBox="0 0 24 24"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+    </button>
+  </div>
+  <div id="marks"></div>
+</aside>
+
+<div id="dlFlyLayer" class="dl-fly-layer"></div>
+<div id="dlPop" class="dl-pop"></div>
+
+<script>
+const send = m => window.ipc.postMessage(m);
+const urlInput = document.getElementById('url');
+const histBtn = document.getElementById('histBtn');
+const bmMoreBtn = document.getElementById('bmMoreBtn');
+const bmAddBtn = document.getElementById('bmAddBtn');
+const pwBtn = document.createElement('button'); // кнопки пароли справа больше нет; заглушка, чтобы остальной код не ломался
+const dlZone = document.getElementById('dlZone');
+const dlBtn = document.getElementById('dlBtn');
+const dlBadge = document.getElementById('dlBadge');
+const dlProgressTrack = document.querySelector('.dl-progress-track');
+const dlProgressBar = document.getElementById('dlProgressBar');
+const dlFlyLayer = document.getElementById('dlFlyLayer');
+const dlPop = document.getElementById('dlPop');
+const dlList = dlPop;
+const musicBtn = document.getElementById('musicBtn');
+let miniOpen = false;
+
+let dlHideTimer = null;
+let histHideTimer = null;
+let knownDownloadCount = 0;
+let badgeClearedByHover = false;
+let dlInitialised = false;
+
+function triggerDownloadArrival() {
+  const target = dlBtn.getBoundingClientRect();
+  const tx = target.left + target.width / 2;
+  const ty = target.top + target.height / 2;
+  const railCenterX = Math.max(24, target.left + target.width / 2);
+  const sx = railCenterX;
+  const sy = Math.max(76, target.top - 96);
+
+  const orb = document.createElement('div');
+  orb.className = 'dl-fly-orb';
+  orb.style.left = sx + 'px';
+  orb.style.top = sy + 'px';
+  orb.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 4v12"/><path d="m6 11 6 6 6-6"/></svg>';
+  dlFlyLayer.appendChild(orb);
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      orb.style.left = tx + 'px';
+      orb.style.top = ty + 'px';
+      orb.style.transform = 'translate(-50%,-50%) scale(0.75)';
+      orb.style.opacity = '0.15';
+    });
+  });
+
+  setTimeout(() => {
+    orb.remove();
+    dlBtn.classList.remove('landed');
+    void dlBtn.offsetWidth;
+    dlBtn.classList.add('landed');
+    if (!badgeClearedByHover) {
+      dlBadge.classList.add('show');
+    }
+    setTimeout(() => dlBtn.classList.remove('landed'), 340);
+  }, 460);
+}
+
+let curOverlay = '';
+function setOverlay(k) {
+  curOverlay = k || '';
+  histBtn.classList.toggle('active', curOverlay === 'history');
+  bmMoreBtn.classList.toggle('active', curOverlay === 'bookmarks');
+  bmAddBtn.classList.toggle('active', curOverlay === 'bookmark');
+  pwBtn.classList.toggle('active', curOverlay === 'pw');
+}
+
+function showDownloads() {
+  clearTimeout(dlHideTimer);
+  clearTimeout(histHideTimer);
+  if (curOverlay) send('close-overlay');
+  badgeClearedByHover = true;
+  dlBadge.classList.remove('show');
+  dlPop.classList.add('open');
+  dlBtn.classList.add('active');
+}
+function scheduleHideDownloads() {
+  clearTimeout(dlHideTimer);
+  dlHideTimer = setTimeout(() => {
+    dlPop.classList.remove('open');
+    dlBtn.classList.remove('active');
+  }, 30);
+}
+
+histBtn.addEventListener('click', e => { e.stopPropagation(); send('overlay:history'); });
+bmMoreBtn.addEventListener('click', e => { e.stopPropagation(); send('overlay:bookmarks'); });
+bmAddBtn.addEventListener('click', e => { e.stopPropagation(); send('overlay:bookmark'); });
+pwBtn.addEventListener('click', e => { e.stopPropagation(); send('overlay:pw'); });
+// прогрев: пока рука тянется к кнопке, Rust успевает поднять окно оверлея
+[histBtn, bmMoreBtn, bmAddBtn, pwBtn, musicBtn].forEach(b => b.addEventListener('mouseenter', () => send('overlay-warm')));
+
+// мини-приложения: клик — показать/спрятать окно, ПКМ — выгрузить страницу (музыка остановится)
+document.querySelectorAll('.mini-btn').forEach(b => {
+  b.addEventListener('click', e => { e.stopPropagation(); send('mini:' + b.dataset.mini); });
+  b.addEventListener('contextmenu', e => { e.preventDefault(); send('mini-kill:' + b.dataset.mini); });
+});
+// значок музыки: наведение открывает карточку управления (её закрывает Rust, когда мышь ушла)
+musicBtn.addEventListener('mouseenter', () => send('music-in'));
+musicBtn.addEventListener('mouseleave', () => send('music-out'));
+musicBtn.addEventListener('click', e => { e.stopPropagation(); send('music-toggle'); });
+
+dlZone.addEventListener('mouseenter', showDownloads);
+dlZone.addEventListener('mouseleave', scheduleHideDownloads);
+dlPop.addEventListener('mouseenter', showDownloads);
+dlPop.addEventListener('mouseleave', scheduleHideDownloads);
+dlBtn.addEventListener('click', e => {
+  e.stopPropagation();
+  clearTimeout(dlHideTimer);
+  dlPop.classList.remove('open');
+  dlBtn.classList.remove('active');
+  send('downloads'); // отдельное окно недавних загрузок
+});
+
+document.addEventListener('click', e => {
+  if (curOverlay && !histBtn.contains(e.target) && !bmMoreBtn.contains(e.target) && !bmAddBtn.contains(e.target) && !pwBtn.contains(e.target)) {
+    send('close-overlay');
+  } else if (miniOpen && !e.target.closest('.mini-btn')) {
+    send('close-overlay');
+  }
+  if (!dlPop.contains(e.target) && !dlZone.contains(e.target)) {
+    dlPop.classList.remove('open');
+    dlBtn.classList.remove('active');
+  }
+});
+
+const topbar = document.querySelector('.top');
+const isDragZone = t => t === topbar || t.classList.contains('drag');
+topbar.addEventListener('mousedown', e => { if (e.button === 0 && isDragZone(e.target)) send('drag'); });
+topbar.addEventListener('dblclick', e => { if (isDragZone(e.target)) send('toggle-max'); });
+
+urlInput.onfocus = () => urlInput.select();
+urlInput.onkeydown = e => {
+  if (e.key === 'Enter') {
+    send('go:' + urlInput.value);
+    urlInput.blur();
+  }
+};
+
+document.addEventListener('keydown', e => {
+  const ctrl = e.ctrlKey || e.metaKey;
+  const shift = e.shiftKey;
+  const key = e.key.toLowerCase();
+
+  if (key === 'escape') {
+    send('close-overlay');
+    dlPop.classList.remove('open');
+    dlBtn.classList.remove('active');
+    return;
+  }
+  if (ctrl && shift && key === 't') { e.preventDefault(); send('reopen'); }
+  else if (ctrl && key === 't') { e.preventDefault(); send('new'); }
+  else if (ctrl && key === 'w') { e.preventDefault(); send('close-active'); }
+  else if (ctrl && key === 'r') { e.preventDefault(); send('reload'); }
+  else if (ctrl && shift && key === 'l') { e.preventDefault(); send('overlay:pw'); }
+  else if (ctrl && key === 'l') { e.preventDefault(); urlInput.focus(); urlInput.select(); }
+  else if (ctrl && key === 'tab') {
+    e.preventDefault();
+    send(shift ? 'prev-tab' : 'next-tab');
+  }
+  else if (ctrl && key >= '1' && key <= '9') {
+    e.preventDefault();
+    send('tab-index:' + (parseInt(key) - 1));
+  }
+  else if (e.altKey && e.key === 'ArrowLeft')  { e.preventDefault(); send('back'); }
+  else if (e.altKey && e.key === 'ArrowRight') { e.preventDefault(); send('forward'); }
+  else if (e.key === 'F5') { e.preventDefault(); send('reload'); }
+});
+
+function getHost(rawUrl) {
+  try {
+    const u = new URL(rawUrl);
+    return u.hostname || '';
+  } catch {
+    return '';
+  }
+}
+
+function tabChip(t, isActive) {
+  const d = document.createElement('div');
+  d.className = (isActive ? 'tab-chip on' : 'tab-chip') + (t.sleep ? ' sleep' : '');
+  d.draggable = true;
+  d.dataset.id = String(t.id);
+  d.title = (t.title || 'Новая вкладка') + (t.url ? '\n' + t.url : '') + (t.sleep ? '\n(выгружена из памяти)' : '');
+  d.onclick = () => send('tab:' + t.id);
+
+  const host = getHost(t.url);
+  if (host) {
+    const img = document.createElement('img');
+    img.className = 'fav';
+    img.src = 'https://www.google.com/s2/favicons?sz=32&domain=' + encodeURIComponent(host);
+    img.alt = '';
+    img.onerror = () => {
+      img.remove();
+      const fb = document.createElement('span');
+      fb.textContent = (host[0] || t.title?.[0] || 'W').toUpperCase();
+      d.prepend(fb);
+    };
+    d.append(img);
+  } else {
+    const fb = document.createElement('span');
+    fb.textContent = (t.title && t.title[0] ? t.title[0] : 'W').toUpperCase();
+    d.append(fb);
+  }
+
+  const x = document.createElement('button');
+  x.className = 'tab-x';
+  x.textContent = '×';
+  x.title = 'Закрыть вкладку';
+  x.onclick = ev => {
+    ev.stopPropagation();
+    send('close:' + t.id);
+  };
+  d.append(x);
+
+  d.ondragstart = e => {
+    e.dataTransfer.setData('text/plain', String(t.id));
+    d.classList.add('dragging');
+  };
+  d.ondragend = () => d.classList.remove('dragging');
+  d.ondragover = e => { e.preventDefault(); d.classList.add('drag-over'); };
+  d.ondragleave = () => d.classList.remove('drag-over');
+  d.ondrop = e => {
+    e.preventDefault();
+    d.classList.remove('drag-over');
+    const fromId = e.dataTransfer.getData('text/plain');
+    if (fromId !== String(t.id)) send('reorder:' + fromId + ':' + t.id);
+  };
+
+  return d;
+}
+
+function row(text, on, open, close, id) {
+  const d = document.createElement('div');
+  const s = document.createElement('span');
+  const x = document.createElement('button');
+  d.className = on ? 'row on' : 'row';
+  d.draggable = true;
+  d.dataset.id = id;
+  s.textContent = text;
+  s.onclick = () => send(open);
+  d.append(s);
+  if (close) {
+    x.textContent = '×';
+    x.onclick = ev => { ev.stopPropagation(); send(close); };
+    d.append(x);
+  }
+
+  d.ondragstart = e => {
+    e.dataTransfer.setData('text/plain', id);
+    d.classList.add('dragging');
+  };
+  d.ondragend = () => d.classList.remove('dragging');
+  d.ondragover = e => { e.preventDefault(); d.classList.add('drag-over'); };
+  d.ondragleave = () => d.classList.remove('drag-over');
+  d.ondrop = e => {
+    e.preventDefault();
+    d.classList.remove('drag-over');
+    const fromId = e.dataTransfer.getData('text/plain');
+    if (fromId !== id) send('reorder:' + fromId + ':' + id);
+  };
+  return d;
+}
+
+let lastTabsKey = '', lastMarksKey = '', lastDlKey = '';
+function render(st) {
+  const root=document.documentElement;
+  const tabsTop=st.settings.tabs_pos==="top", marksTop=st.settings.marks_pos==="top";
+  document.body.classList.toggle("tabs-top",tabsTop);
+  document.body.classList.toggle("marks-top",marksTop);
+  const topUtility=document.getElementById('topUtility');
+  const leftFooter=document.querySelector('.left-footer');
+  if(tabsTop){topUtility.append(dlZone,histBtn)}else{leftFooter.prepend(histBtn);leftFooter.prepend(dlZone)}
+  root.style.setProperty("--left-w",tabsTop?"0px":"48px");
+  root.style.setProperty("--right-w",marksTop?"0px":"48px");
+  root.style.setProperty("--tabs-row-h",tabsTop?"32px":"0px");
+  root.style.setProperty("--top-h",(52+(tabsTop?32:0)+(marksTop?32:0))+"px");
+  if (document.activeElement !== urlInput) urlInput.value = st.url;
+
+  // перестраиваем DOM только если реально изменились вкладки — иначе иконки моргают при каждом событии
+  const tabsEl = document.getElementById('tabs');
+  const tabsKey = JSON.stringify(st.tabs.map(t => [t.id, t.url, getHost(t.url) ? '' : t.title]));
+  if (tabsKey !== lastTabsKey) {
+    lastTabsKey = tabsKey;
+    tabsEl.replaceChildren(...st.tabs.map(t => tabChip(t, t.id === st.active)));
+  }
+  st.tabs.forEach((t, i) => {
+    const c = tabsEl.children[i];
+    if (!c) return;
+    c.classList.toggle('on', t.id === st.active);
+    const tip = (t.title || 'Новая вкладка') + (t.url ? '\n' + t.url : '');
+    if (c.title !== tip) c.title = tip;
+  });
+
+  const marksKey = JSON.stringify(st.marks);
+  if (marksKey !== lastMarksKey) {
+  lastMarksKey = marksKey;
+  document.getElementById('marks').replaceChildren(...st.marks.map((m, i) => {
+    const d = document.createElement('div');
+    d.className = 'bm-chip';
+    d.draggable = true;
+    d.dataset.id = 'm' + i;
+    d.title = (m.title || m.url) + (m.url ? '\n' + m.url : '');
+    d.onclick = () => send('open:' + i);
+
+    const host = getHost(m.url);
+    if (host) {
+      const img = document.createElement('img');
+      img.className = 'fav';
+      img.src = 'https://www.google.com/s2/favicons?sz=32&domain=' + encodeURIComponent(host);
+      img.alt = '';
+      img.onerror = () => {
+        img.remove();
+        const fb = document.createElement('span');
+        fb.textContent = (host[0] || m.title?.[0] || '★').toUpperCase();
+        d.prepend(fb);
+      };
+      d.append(img);
+    } else {
+      const fb = document.createElement('span');
+      fb.textContent = (m.title && m.title[0] ? m.title[0] : '★').toUpperCase();
+      d.append(fb);
+    }
+
+    const x = document.createElement('button');
+    x.className = 'bm-x';
+    x.textContent = '×';
+    x.title = 'Удалить закладку';
+    x.onclick = ev => {
+      ev.stopPropagation();
+      send('del:' + i);
+    };
+    d.append(x);
+
+    d.ondragstart = e => {
+      e.dataTransfer.setData('text/plain', 'm' + i);
+      d.classList.add('dragging');
+    };
+    d.ondragend = () => d.classList.remove('dragging');
+    d.ondragover = e => { e.preventDefault(); d.classList.add('drag-over'); };
+    d.ondragleave = () => d.classList.remove('drag-over');
+    d.ondrop = e => {
+      e.preventDefault();
+      d.classList.remove('drag-over');
+      const fromId = e.dataTransfer.getData('text/plain');
+      if (fromId !== 'm' + i) send('reorder:' + fromId + ':m' + i);
+    };
+    return d;
+  }));
+  }
+
+  const mu = st.music || {};
+  musicBtn.style.display = mu.on ? 'flex' : 'none';
+  musicBtn.classList.toggle('playing', !!mu.playing);
+  miniOpen = false;
+  document.querySelectorAll('.mini-btn').forEach(b => {
+    const m = (st.minis || []).find(x => x.id === b.dataset.mini) || {};
+    b.classList.toggle('active', !!m.open);
+    b.classList.toggle('run', !!m.alive);
+    if (m.open) miniOpen = true;
+  });
+
+  setOverlay(st.overlay);
+  bmAddBtn.classList.toggle('on', !!st.url && st.marks.some(m => m.url === st.url));
+
+  const hasActiveDownload = st.downloads.some(f => f.status === 'качается');
+  if (hasActiveDownload) {
+    dlProgressTrack.classList.add('active');
+    dlProgressBar.classList.remove('done');
+  } else {
+    dlProgressTrack.classList.remove('active');
+    dlProgressBar.classList.remove('done');
+  }
+
+  if (!dlInitialised) {
+    // список, загруженный с диска при старте, не считаем только что пришедшим
+    dlInitialised = true;
+    knownDownloadCount = st.downloads.length;
+    badgeClearedByHover = st.downloads.length > 0;
+  } else if (st.downloads.length > knownDownloadCount) {
+    badgeClearedByHover = false;
+    knownDownloadCount = st.downloads.length;
+    triggerDownloadArrival();
+  } else if (st.downloads.length === 0) {
+    knownDownloadCount = 0;
+    badgeClearedByHover = false;
+    dlBadge.classList.remove('show');
+  } else if (!badgeClearedByHover && st.downloads.length > 0) {
+    dlBadge.classList.add('show');
+  }
+
+  const dlKey = JSON.stringify(st.downloads.map(f => [f.index, f.name, f.status]));
+  if (dlKey === lastDlKey) {
+    // список загрузок не менялся
+  } else if (!st.downloads.length) {
+    lastDlKey = dlKey;
+    dlList.replaceChildren();
+  } else {
+    lastDlKey = dlKey;
+    const recent = [...st.downloads].reverse().slice(0, 6);
+    dlList.replaceChildren(...recent.map((f, idx) => {
+      const btn = document.createElement('button');
+      const stateCls = f.status === 'готово' ? ' done' : (f.status === 'ошибка' ? ' err' : '');
+      btn.className = 'dl-file-icon' + stateCls;
+      btn.title = (f.name || f.path) + ' — ' + f.status;
+      btn.style.transitionDelay = Math.min(idx * 40, 220) + 'ms';
+      btn.onclick = () => send('open-file:' + f.index);
+      btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>';
+      return btn;
+    }));
+  }
+}
+
+
+window.focusUrl = () => { urlInput.focus(); urlInput.select(); };
+// ---------- GitHub update notifications ----------
+const WIST_VERSION='__WIST_VERSION__';
+const WIST_UPDATE_REPOSITORY='OWNER/REPO';
+const WIST_UPDATE_DEMO=__WIST_UPDATE_DEMO__;
+let updateToast=null;
+function showWistUpdate(info,kind){
+ if(updateToast)updateToast.remove();
+ const config=kind==='config',error=kind==='error',current=kind==='current',demo=kind===true;
+ const title=config||error||current||demo?'Проверка обновлений Wist':'Доступно обновление Wist';
+ const sub=config?'Ссылка на GitHub-репозиторий ещё не настроена':error?'Не удалось связаться с GitHub':current?'Установлена актуальная версия Wist':demo?'Тестовое уведомление — ничего не скачивается':'Версия '+info.version+' уже доступна';
+ const box=document.createElement('section');box.className='wist-update-toast';
+ box.innerHTML='<div class="wist-update-head"><span class="wist-update-icon">&#8595;</span><div><b>'+title+'</b><small>'+sub+'</small></div><button class="wist-update-x" aria-label="Закрыть">&times;</button></div><div class="wist-update-actions"><button class="wist-update-later">Позже</button><a class="wist-update-open" target="_blank" rel="noopener noreferrer">Открыть GitHub</a></div>';
+ box.querySelector('.wist-update-x').onclick=()=>box.remove();
+ box.querySelector('.wist-update-later').onclick=()=>{if(!demo&&info.version)localStorage.setItem('wist-update-dismissed',info.version);box.remove()};
+ const link=box.querySelector('.wist-update-open');link.href=info.url||'https://github.com';
+ if(config||error||current||demo){link.textContent=config?'Настроить позже':'Открыть GitHub';if(demo)link.textContent='Посмотреть макет'}
+ document.body.appendChild(box);updateToast=box;
+}
+async function checkWistUpdate(manual=false){
+ if(!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(WIST_UPDATE_REPOSITORY)||WIST_UPDATE_REPOSITORY==='OWNER/REPO'){if(manual)showWistUpdate({url:'https://github.com'},'config');return}
+ try{
+  const response=await fetch('https://api.github.com/repos/'+WIST_UPDATE_REPOSITORY+'/releases/latest',{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'});
+  if(!response.ok)throw new Error('GitHub API '+response.status);
+  const release=await response.json(),latest=String(release.tag_name||'').replace(/^v/i,''),current=WIST_VERSION.replace(/^v/i,'');
+  if(latest.localeCompare(current,undefined,{numeric:true,sensitivity:'base'})>0&&localStorage.getItem('wist-update-dismissed')!==latest)showWistUpdate({version:latest,url:release.html_url||'https://github.com/'+WIST_UPDATE_REPOSITORY+'/releases/latest'},false);
+  else if(manual)showWistUpdate({version:current,url:release.html_url||'https://github.com/'+WIST_UPDATE_REPOSITORY+'/releases/latest'},'current');
+ }catch(e){console.debug('Wist update check skipped:',e);if(manual)showWistUpdate({url:'https://github.com'},'error')}
+}
+if(WIST_UPDATE_DEMO)setTimeout(()=>showWistUpdate({version:'1.1.0',url:'https://github.com'},true),1200);
+else{setTimeout(checkWistUpdate,8000);setInterval(checkWistUpdate,6*60*60*1000)}
+send('ready');
+</script>

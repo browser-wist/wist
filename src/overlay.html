@@ -1,0 +1,539 @@
+<!doctype html><meta charset="utf-8">
+<style>
+
+*{box-sizing:border-box}
+html,body{
+  margin:0;height:100%;overflow:hidden;
+  background:var(--s1);color:var(--hi);
+  font:12px/1.45 "SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  user-select:none;
+}
+.view{display:none;height:100%;border:1px solid var(--bd)}
+body.history #hist{display:flex;flex-direction:column}
+body.bookmark #bk{display:flex;flex-direction:column;height:auto;background:var(--s2);border-color:var(--bd)}
+body.bookmarks #bm{display:flex;flex-direction:column;padding:6px 0;background:var(--s2);border-color:var(--bd);height:auto}
+body.pw #pw{display:flex;flex-direction:column;height:auto;background:var(--s2);border-color:var(--bd)}
+body.music #mu{display:flex;flex-direction:column;background:var(--s2);border-color:var(--bd);height:auto}
+
+/* ---------- история ---------- */
+.drawer-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:9px 12px;border-bottom:1px solid var(--s3);flex:none;
+  font-size:10px;font-weight:700;letter-spacing:1.4px;color:var(--mid);
+}
+.drawer-head-actions{display:flex;gap:6px}
+.drawer-head button{
+  border:1px solid var(--bd);border-radius:5px;
+  background:var(--s2);color:var(--tx);font-family:inherit;
+  font-size:10px;padding:3px 7px;cursor:pointer;
+}
+.drawer-head button:hover{border-color:var(--accent);color:var(--hi)}
+.drawer-head button.danger:hover{border-color:var(--dg-bd);background:var(--dg-bg);color:var(--dg-tx)}
+.drawer-list{
+  flex:1;min-height:0;overflow:auto;padding:4px 10px 8px;
+  scrollbar-width:thin;scrollbar-color:var(--bd2) transparent;
+}
+.drawer-item{
+  display:flex;flex-direction:column;
+  padding:6px 4px;border-bottom:1px solid var(--ln3);cursor:pointer;
+}
+.drawer-item:hover{background:var(--s2);border-radius:4px}
+.drawer-item .title{color:var(--tx);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drawer-item .sub{color:var(--lo);font-size:9px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{padding:16px 6px;color:var(--lo);font-size:11px;text-align:center}
+
+/* ---------- главное меню ---------- */
+.menu-head{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 16px 12px;font-size:12px;font-weight:700;letter-spacing:2px;
+}
+.menu-head svg{width:18px;height:18px;flex:none}
+.menu-head i{font-style:normal;color:var(--accent)}
+.bm-menu-item{
+  width:100%;border:0;background:transparent;color:var(--tx);
+  font-family:inherit;font-size:12px;padding:10px 16px;cursor:pointer;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left;
+}
+.bm-menu-item:hover{background:var(--s3);color:var(--hi);box-shadow:inset 2px 0 0 var(--accent)}
+.bm-menu-item .left-part{display:flex;align-items:center;gap:14px;min-width:0}
+.bm-menu-item svg{
+  width:16px;height:16px;stroke:currentColor;fill:none;
+  stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;
+}
+.bm-menu-item .k{color:var(--muted);font-size:10px;flex:none}
+.bm-menu-sep{height:1px;background:var(--bd);margin:5px 0}
+.zoom-row{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:6px 16px 6px 46px;color:var(--tx);font-size:12px;
+}
+.zoom-ctl{display:flex;align-items:center;gap:6px}
+.zoom-ctl button{
+  width:28px;height:28px;border:1px solid var(--bd);border-radius:6px;
+  background:var(--s1);color:var(--tx);font-family:inherit;font-size:15px;line-height:1;cursor:pointer;
+}
+.zoom-ctl button:hover{border-color:var(--accent);color:var(--hi)}
+#zoomVal{min-width:46px;text-align:center;cursor:pointer}
+#zoomVal:hover{color:var(--hi)}
+/* ---------- окошко закладки ---------- */
+.bk-body{padding:4px 16px 16px}
+.bk-field{margin-top:12px}
+.bk-field label{display:block;color:var(--mid);font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:6px}
+.bk-field input{
+  width:100%;height:34px;padding:0 10px;border:1px solid var(--bd);border-radius:7px;
+  background:var(--bg0);color:var(--hi);font-family:inherit;font-size:12px;outline:none;user-select:text;
+}
+.bk-field input:focus{border-color:var(--accent)}
+.bk-field input.bad{border-color:var(--accent);background:var(--dg-bg)}
+.bk-field input::placeholder{color:var(--lo)}
+.bk-actions{display:flex;gap:8px;margin-top:16px}
+.bk-actions button{
+  border:1px solid var(--bd);border-radius:7px;background:var(--s2);color:var(--tx);
+  font-family:inherit;font-size:11px;padding:8px 14px;cursor:pointer;
+}
+.bk-actions button:hover{border-color:var(--accent);color:var(--hi)}
+.bk-actions button.primary{border-color:var(--ac-bd);background:var(--ac-bg);color:var(--hi)}
+.bk-actions button.primary:hover{border-color:var(--accent)}
+.bk-actions button.del{margin-left:auto}
+.bk-actions button.del:hover{border-color:var(--dg-bd);background:var(--dg-bg);color:var(--dg-tx)}
+/* ---------- музыка ---------- */
+.mu-row{display:flex;align-items:stretch}
+.mu-left{flex:1;min-width:0;display:flex;flex-direction:column}
+.mu-top{display:flex;align-items:center;gap:10px;padding:12px 10px 4px 12px}
+.mu-cover{width:40px;height:40px;flex:none;border-radius:8px;border:1px solid var(--ac-bd);background:var(--ac-bg);color:var(--accent);display:flex;align-items:center;justify-content:center}
+.mu-meta{min-width:0;flex:1}
+.mu-title{color:var(--hi);font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mu-artist{color:var(--mid);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mu-src{color:var(--lo);font-size:9px;letter-spacing:1.2px;text-transform:uppercase;margin-top:2px}
+.mu-ctl{display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 10px 12px 12px}
+.mu-b{width:32px;height:32px;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--tx);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.mu-b svg{width:16px;height:16px;fill:currentColor;stroke:none}
+.mu-b:hover{background:var(--s3);color:var(--hi);border-color:var(--accent)}
+.mu-b.main{width:38px;height:38px;border-color:var(--ac-bd);background:var(--ac-bg);color:var(--hi)}
+.mu-b.main:hover{border-color:var(--accent)}
+#mu .ic-pause{display:none}
+#mu.playing .ic-pause{display:block}
+#mu.playing .ic-play{display:none}
+#mu.muted .wave{display:none}
+.mu-vol{flex:none;width:46px;border-left:1px solid var(--s3);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 0}
+.mu-vol .mu-b{width:30px;height:30px}
+#muVolNum{font-size:10px;color:var(--mid)}
+.vtrack{position:relative;width:24px;height:52px;cursor:pointer;touch-action:none}
+.vtrack::before{content:"";position:absolute;left:10px;top:0;bottom:0;width:4px;border-radius:2px;background:var(--track)}
+.vfill{position:absolute;left:10px;bottom:0;width:4px;border-radius:2px;background:var(--accent)}
+.vknob{position:absolute;left:6px;width:12px;height:12px;margin-bottom:-6px;border-radius:50%;background:var(--hi);box-shadow:0 0 0 2px var(--s2)}
+.eq{display:inline-flex;align-items:flex-end;gap:3px;height:16px}
+.eq b{display:block;width:3px;height:30%;border-radius:1px;background:currentColor}
+.playing .eq b{animation:eq .9s ease-in-out infinite}
+.eq b:nth-child(2){animation-delay:-.3s}
+.eq b:nth-child(3){animation-delay:-.6s}
+@keyframes eq{0%,100%{height:25%}50%{height:100%}}
+/* ---------- пароли ---------- */
+.pw-site{color:var(--tx);font-size:12px;word-break:break-all}
+.pw-user{color:var(--mid);font-size:11px;margin-top:2px;word-break:break-all}
+.pw-note{color:var(--mid);font-size:11px;margin-top:10px}
+.pw-err{color:var(--dg-tx);font-size:11px;margin-top:8px}
+#pwBody .drawer-item{padding:8px 6px}
+#pwBody .bk-actions{flex-wrap:wrap}
+/* ---------- анимации ---------- */
+@keyframes pop-in{from{opacity:0;transform:translateY(var(--dy,-8px)) scale(.97)}to{opacity:1;transform:none}}
+@keyframes pop-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(var(--dy,-8px)) scale(.97)}}
+@keyframes item-in{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+body.history .view{--dy:10px;transform-origin:bottom left}
+body.bookmarks .view,body.bookmark .view,body.music .view,body.pw .view{--dy:-10px;transform-origin:top right}
+/* анимация стартует, только когда Rust показал окно (класс go) */
+.view,#bm > *{opacity:0}
+body.go .view{animation:pop-in .18s cubic-bezier(.2,.8,.2,1) both}
+body.go #bm > *{animation:item-in .22s cubic-bezier(.2,.8,.2,1) both}
+body.out{pointer-events:none}
+body.out .view{animation:pop-out .13s ease-in both}
+.drawer-item{transition:background .12s ease}
+.bm-menu-item{transition:background .12s ease,color .12s ease}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.view,#bm > *{opacity:1!important}}
+</style>
+<style id="wist-theme">/*__THEME__*/</style>
+
+<div id="hist" class="view">
+  <div class="drawer-head">
+    <span>ИСТОРИЯ</span>
+    <div class="drawer-head-actions">
+      <button class="danger" onclick="send('wipe')">Очистить</button>
+      <button onclick="send('close-overlay')">✕</button>
+    </div>
+  </div>
+  <div id="histList" class="drawer-list"></div>
+</div>
+
+<div id="bm" class="view">
+  <div class="menu-head">
+    <svg viewBox="0 0 1024 1024" aria-hidden="true">
+      <path d="M 159 373 L 238 373 Q 256 373 266 388 L 360 520 L 311 587 L 159 373 Z" style="fill:var(--accent)"/>
+      <path d="M 322 595 L 474 388 Q 484 373 502 373 L 522 373 Q 540 373 550 388 L 654 532 L 758 388 Q 768 373 786 373 L 865 373 L 693 612 Q 674 638 648 638 Q 622 638 603 612 L 512 486 L 421 612 Q 402 638 376 638 Q 350 638 331 612 L 322 595 Z" style="fill:var(--logo)"/>
+    </svg>
+    <span>WIST<i>●</i></span>
+  </div>
+  <div class="bm-menu-sep"></div>
+
+  <button class="bm-menu-item" onclick="send('new'); send('close-overlay')">
+    <span class="left-part">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 9v6"/><path d="M9 12h6"/></svg>
+      <span>Новая вкладка</span>
+    </span>
+    <span class="k">Ctrl+T</span>
+  </button>
+  <button class="bm-menu-item" onclick="send('overlay:bookmark')">
+    <span class="left-part">
+      <svg viewBox="0 0 24 24"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+      <span>Добавить в закладки</span>
+    </span>
+  </button>
+  <div class="bm-menu-sep"></div>
+
+  <button class="bm-menu-item" onclick="send('overlay:history')">
+    <span class="left-part">
+      <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+      <span>Журнал</span>
+    </span>
+    <span class="k">&gt;</span>
+  </button>
+  <button class="bm-menu-item" onclick="send('show-downloads')">
+    <span class="left-part">
+      <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+      <span>Загрузки</span>
+    </span>
+  </button>
+  <div class="bm-menu-sep"></div>
+
+  <button class="bm-menu-item" onclick="send('open-passwords')">
+    <span class="left-part">
+      <svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9"/><path d="m16 7 3 3"/></svg>
+      <span>Пароли</span>
+    </span>
+    <span class="k">Ctrl+Shift+L</span>
+  </button>
+  <button class="bm-menu-item" onclick="send('print')">
+    <span class="left-part">
+      <svg viewBox="0 0 24 24"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="9" rx="2"/><path d="M7 14h10v7H7z"/></svg>
+      <span>Печать…</span>
+    </span>
+  </button>
+  <div class="bm-menu-sep"></div>
+
+  <div class="zoom-row">
+    <span>Масштаб</span>
+    <span class="zoom-ctl">
+      <button onclick="send('zoom:out')">−</button>
+      <span id="zoomVal" title="Сбросить" onclick="send('zoom:reset')">100%</span>
+      <button onclick="send('zoom:in')">+</button>
+    </span>
+  </div>
+  <div class="bm-menu-sep"></div>
+
+  <button class="bm-menu-item" onclick="send('open-settings')">
+    <span class="left-part">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Настройки</span>
+    </span>
+  </button>
+  <button class="bm-menu-item" onclick="send('quit')">
+    <span class="left-part">
+      <svg viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      <span>Выход</span>
+    </span>
+  </button>
+</div>
+
+<div id="mu" class="view">
+  <div class="mu-row">
+    <div class="mu-left">
+      <div class="mu-top">
+        <div class="mu-cover"><i class="eq"><b></b><b></b><b></b></i></div>
+        <div class="mu-meta">
+          <div class="mu-title" id="muTitle">—</div>
+          <div class="mu-artist" id="muArtist"></div>
+          <div class="mu-src" id="muSrc"></div>
+        </div>
+      </div>
+      <div class="mu-ctl">
+        <button class="mu-b" title="Предыдущий" onclick="send('music-prev')"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6z"/><path d="M20 5v14L9 12z"/></svg></button>
+        <button class="mu-b main" title="Пауза / играть" onclick="send('music-toggle')">
+          <svg class="ic-play" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>
+          <svg class="ic-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6z"/><path d="M14 5h4v14h-4z"/></svg>
+        </button>
+        <button class="mu-b" title="Следующий" onclick="send('music-next')"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2z"/><path d="M4 5v14l11-7z"/></svg></button>
+      </div>
+    </div>
+    <div class="mu-vol">
+      <button class="mu-b" id="muVolBtn" title="Звук вкл/выкл">
+        <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <div class="vtrack" id="vtrack"><div class="vfill" id="vfill"></div><div class="vknob" id="vknob"></div></div>
+      <span id="muVolNum">70</span>
+    </div>
+  </div>
+</div>
+
+<div id="pw" class="view">
+  <div class="drawer-head">
+    <span id="pwHead">ПАРОЛИ</span>
+    <div class="drawer-head-actions"><button onclick="send('close-overlay')">✕</button></div>
+  </div>
+  <div class="bk-body" id="pwBody"></div>
+</div>
+
+<div id="bk" class="view">
+  <div class="drawer-head">
+    <span id="bkHead">НОВАЯ ЗАКЛАДКА</span>
+    <div class="drawer-head-actions"><button onclick="send('close-overlay')">✕</button></div>
+  </div>
+  <div class="bk-body">
+    <div class="bk-field" id="bkUrlRow">
+      <label>Адрес (URL)</label>
+      <input id="bkUrl" placeholder="например, example.com" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="bk-field">
+      <label>Название</label>
+      <input id="bkTitle" placeholder="Как подписать закладку" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="bk-actions">
+      <button class="primary" id="bkSave">Сохранить</button>
+      <button onclick="send('close-overlay')">Отмена</button>
+      <button class="del" id="bkDel" style="display:none">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const send = m => window.ipc.postMessage(m);
+// вид (history | bookmarks | bookmark) задаёт Rust через setKind(): окно живёт постоянно
+let kind = '';
+
+const histList = document.getElementById('histList');
+[...document.getElementById('bm').children].forEach((el, i) => { el.style.animationDelay = (30 + i * 16) + 'ms'; });
+let lastH = 0;
+
+// говорим Rust'у, какой высоты нужно окошко, чтобы не было пустой коробки
+function fit() {
+  if (!kind) return;
+  const h = kind === 'history'
+    ? document.querySelector('#hist .drawer-head').offsetHeight + histList.scrollHeight
+    : document.getElementById({ bookmark: 'bk', music: 'mu', pw: 'pw' }[kind] || 'bm').offsetHeight;
+  const v = Math.ceil(h) + 2;
+  if (v !== lastH) { lastH = v; send('overlay-h:' + v); }
+}
+
+const bkUrl = document.getElementById('bkUrl');
+const bkTitle = document.getElementById('bkTitle');
+const bkDel = document.getElementById('bkDel');
+let bkFilled = false;
+let bkMode = { isWeb: false, idx: -1, url: '' };
+
+// первая отрисовка решает, какие поля показать
+function renderBookmark(st) {
+  if (!bkFilled) {
+    bkFilled = true;
+    const tab = st.tabs.find(t => t.id === st.active);
+    const isWeb = !!st.url;
+    const idx = isWeb ? st.marks.findIndex(m => m.url === st.url) : -1;
+    bkMode = { isWeb, idx, url: st.url };
+    document.getElementById('bkUrlRow').style.display = isWeb ? 'none' : '';
+    document.getElementById('bkHead').textContent = idx >= 0 ? 'ИЗМЕНИТЬ ЗАКЛАДКУ' : 'НОВАЯ ЗАКЛАДКА';
+    bkTitle.value = idx >= 0 ? st.marks[idx].title : (isWeb && tab ? tab.title : '');
+    bkDel.style.display = idx >= 0 ? '' : 'none';
+    if (isWeb) bkTitle.select();
+  }
+  fit();
+}
+
+function saveBookmark() {
+  let url = bkMode.url;
+  if (!bkMode.isWeb) {
+    url = bkUrl.value.trim();
+    if (!url || /\s/.test(url)) { bkUrl.classList.add('bad'); bkUrl.focus(); return; }
+  }
+  const title = bkTitle.value.trim() || url;
+  send('bm-add:' + url + '\t' + title);
+  send('close-overlay');
+}
+bkUrl.addEventListener('input', () => bkUrl.classList.remove('bad'));
+document.getElementById('bkSave').addEventListener('click', saveBookmark);
+bkDel.addEventListener('click', () => { send('del:' + bkMode.idx); send('close-overlay'); });
+[bkUrl, bkTitle].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') saveBookmark(); }));
+
+// окно показывается только после первой полной отрисовки — иначе видно пустую рамку и скачок высоты
+let shownSent = false;
+function showNow() { if (!shownSent) { shownSent = true; send('overlay-show'); } }
+window.onShown = () => {
+  if (kind === 'bookmark') (bkMode.isWeb ? bkTitle : bkUrl).focus();
+  if (kind === 'pw') { const i = document.querySelector('#pwBody input'); if (i) i.focus(); }
+};
+function render(st) { if (!kind) return; renderInner(st); showNow(); }
+
+// Переключает вид постоянного окна и сбрасывает состояние прошлого показа
+let kindTok = 0;
+function setKind(k) {
+  kind = k;
+  document.body.className = k; // заодно снимает go/out
+  lastH = 0; bkFilled = false; shownSent = false;
+  bkUrl.value = ''; bkTitle.value = ''; bkUrl.classList.remove('bad');
+  pwKey = '';
+  const tok = ++kindTok;
+  setTimeout(() => { if (tok === kindTok && kind) showNow(); }, 600); // страховка, если state не придёт
+}
+
+// ---------- пароли ----------
+let pwKey = '';
+function pwEl(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function pwBtn(label, cls, fn) {
+  const b = pwEl('button', cls, label);
+  b.onclick = fn;
+  return b;
+}
+function pwHost(o) { return (o || '').replace(/^https?:\/\//, ''); }
+
+function renderPw(st) {
+  const p = st.pw;
+  const save = p.mode === 'save';
+  // перерисовываем только при смене состояния, иначе пропадёт то, что человек уже набрал
+  const key = JSON.stringify([p.mode, p.vault, p.site, p.user, p.update, p.err, p.pending, p.entries.map(e => e.id + ':' + e.user)]);
+  if (key !== pwKey) {
+    pwKey = key;
+    document.getElementById('pwHead').textContent = save ? (p.update ? 'ОБНОВИТЬ ПАРОЛЬ?' : 'СОХРАНИТЬ ПАРОЛЬ?') : 'ПАРОЛИ';
+    const body = document.getElementById('pwBody');
+    const kids = [];
+    const actions = pwEl('div', 'bk-actions');
+
+    if (save && !p.pending) {
+      kids.push(pwEl('div', 'pw-note', 'Нечего сохранять.'));
+    } else {
+      if (save) {
+        kids.push(pwEl('div', 'pw-site', pwHost(p.site)));
+        kids.push(pwEl('div', 'pw-user', p.user ? 'Логин: ' + p.user : 'Логин не указан'));
+      }
+      if (p.vault === 'none') {
+        kids.push(pwEl('div', 'pw-note', 'Хранилище паролей ещё не создано. Пароли будут лежать только на этом компьютере.'));
+        actions.append(pwBtn('Создать хранилище', 'primary', () => send(save ? 'pw-open-create' : 'open-passwords')));
+      } else if (p.vault === 'locked') {
+        const f = pwEl('div', 'bk-field');
+        f.append(pwEl('label', '', 'Мастер-пароль'));
+        const inp = document.createElement('input');
+        inp.type = 'password'; inp.autocomplete = 'off';
+        inp.placeholder = save ? 'чтобы сохранить пароль' : 'чтобы подставить пароль';
+        const go = () => { if (inp.value) { send('pw-unlock:' + inp.value); inp.value = ''; } };
+        inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+        f.append(inp);
+        kids.push(f);
+        if (p.err) kids.push(pwEl('div', 'pw-err', 'Неверный мастер-пароль'));
+        actions.append(pwBtn(save ? 'Сохранить' : 'Разблокировать', 'primary', go));
+      } else if (save) {
+        actions.append(pwBtn(p.update ? 'Обновить' : 'Сохранить', 'primary', () => send('pw-save-confirm')));
+      } else {
+        // открыто, режим подстановки: список логинов для текущего сайта
+        if (!p.entries.length) {
+          kids.push(pwEl('div', 'empty', p.site ? 'Для ' + pwHost(p.site) + ' ничего не сохранено' : 'Откройте сайт, чтобы подставить пароль'));
+        } else {
+          const list = pwEl('div', 'drawer-list');
+          p.entries.forEach(e => {
+            const it = pwEl('div', 'drawer-item');
+            it.append(pwEl('div', 'title', e.user || '(без логина)'), pwEl('div', 'sub', pwHost(p.site)));
+            it.onclick = () => send('pw-fill:' + e.id);
+            list.append(it);
+          });
+          kids.push(list);
+        }
+        actions.append(pwBtn('Менеджер паролей', '', () => { send('open-passwords'); send('close-overlay'); }));
+        actions.append(pwBtn('Заблокировать', '', () => send('pw-lock')));
+      }
+      if (save) actions.append(pwBtn('Не сейчас', '', () => send('pw-dismiss')));
+    }
+    if (actions.children.length) kids.push(actions);
+    body.replaceChildren(...kids);
+    if (kind === 'pw' && shownSent) { const i = body.querySelector('input'); if (i) i.focus(); }
+  }
+  fit();
+}
+
+function renderInner(st) {
+  if (kind === 'pw') { renderPw(st); return; }
+  if (kind === 'music') { renderMusic(st); return; }
+  if (kind === 'bookmark') {
+    renderBookmark(st);
+    return;
+  }
+  if (kind !== 'history') {
+    document.getElementById('zoomVal').textContent = st.zoom + '%';
+    fit();
+    return;
+  }
+  if (!st.history.length) {
+    histList.innerHTML = '<div class="empty">История пуста</div>';
+  } else {
+    histList.replaceChildren(...st.history.map(h => {
+      const item = document.createElement('div');
+      item.className = 'drawer-item';
+      item.onclick = () => { send('go:' + h.url); send('close-overlay'); };
+      const title = document.createElement('div');
+      title.className = 'title';
+      title.textContent = h.title || h.url;
+      const sub = document.createElement('div');
+      sub.className = 'sub';
+      sub.textContent = h.url;
+      item.append(title, sub);
+      return item;
+    }));
+  }
+  fit();
+}
+
+// ---------- музыка ----------
+const mu = document.getElementById('mu');
+const vtrack = document.getElementById('vtrack');
+let vol = 70, lastVol = 70, dragVol = false, volTimer = 0, livePend = false;
+
+function paintVol() {
+  document.getElementById('vfill').style.height = vol + '%';
+  document.getElementById('vknob').style.bottom = vol + '%';
+  document.getElementById('muVolNum').textContent = vol;
+  mu.classList.toggle('muted', vol === 0);
+}
+function setVol(v, live) {
+  vol = Math.max(0, Math.min(100, Math.round(v)));
+  paintVol();
+  if (!live) { send('music-vol:' + vol); return; }
+  if (!livePend) { livePend = true; requestAnimationFrame(() => { livePend = false; send('music-vol-live:' + vol); }); }
+}
+const volFrom = e => { const r = vtrack.getBoundingClientRect(); return (1 - (e.clientY - r.top) / r.height) * 100; };
+vtrack.addEventListener('pointerdown', e => { dragVol = true; vtrack.setPointerCapture(e.pointerId); setVol(volFrom(e), true); });
+vtrack.addEventListener('pointermove', e => { if (dragVol) setVol(volFrom(e), true); });
+const endDrag = e => { if (!dragVol) return; dragVol = false; setVol(volFrom(e), false); };
+vtrack.addEventListener('pointerup', endDrag);
+vtrack.addEventListener('lostpointercapture', () => { dragVol = false; });
+
+document.getElementById('muVolBtn').addEventListener('click', () => {
+  if (vol > 0) { lastVol = vol; setVol(0, false); } else setVol(lastVol || 70, false);
+});
+
+// мышь над всплывашкой удерживает её открытой; ушла — Rust закроет через ~350 мс
+mu.addEventListener('mouseenter', () => send('music-in'));
+mu.addEventListener('mouseleave', () => { if (!dragVol) send('music-out'); });
+
+function renderMusic(st) {
+  const m = st.music || {};
+  document.getElementById('muTitle').textContent = m.title || '—';
+  document.getElementById('muArtist').textContent = m.artist || '';
+  document.getElementById('muSrc').textContent = m.src || '';
+  mu.classList.toggle('playing', !!m.playing);
+  if (!dragVol && typeof m.vol === 'number') { vol = m.vol; paintVol(); }
+  fit();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') send('close-overlay');
+});
+
+send('overlay-ready');
+</script>
