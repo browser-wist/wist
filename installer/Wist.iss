@@ -1,5 +1,5 @@
 #define MyAppName "Wist"
-#define MyAppVersion "1.1.0"
+#define MyAppVersion "1.1.1"
 #define MyAppExeName "wist.exe"
 
 [Setup]
@@ -12,7 +12,7 @@ VersionInfoCompany=Wist
 VersionInfoDescription=Wist Browser Installer
 VersionInfoProductName=Wist
 VersionInfoProductVersion={#MyAppVersion}
-VersionInfoVersion=1.1.0.0
+VersionInfoVersion=1.1.1.0
 DefaultDirName={localappdata}\Programs\Wist
 DefaultGroupName=Wist
 PrivilegesRequired=admin
@@ -46,7 +46,7 @@ Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [Messages]
 WelcomeLabel1=Установка Wist
-WelcomeLabel2=Быстрый и аккуратный браузер. Установим Wist версии 1.1.0 на этот компьютер.
+WelcomeLabel2=Быстрый и аккуратный браузер. Установим Wist версии 1.1.1 на этот компьютер.
 SelectDirLabel3=Выберите папку, в которую будет установлен Wist.
 SelectDirBrowseLabel=Путь установки можно изменить. Настройки и данные браузера останутся нетронутыми.
 SelectTasksLabel2=Выберите дополнительные задачи для Wist.

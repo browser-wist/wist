@@ -93,7 +93,13 @@ pub fn create(master: &str) -> Result<Vault, String> {
     getrandom::getrandom(&mut salt).map_err(|e| e.to_string())?;
     let params = [M_COST, T_COST, P_COST];
     let key = derive(master, &salt, params)?;
-    let v = Vault { key, salt, params, next_id: 1, entries: Vec::new() };
+    let v = Vault {
+        key,
+        salt,
+        params,
+        next_id: 1,
+        entries: Vec::new(),
+    };
     v.save()?;
     Ok(v)
 }
@@ -107,7 +113,8 @@ pub fn unlock(master: &str) -> Result<Vault, UnlockError> {
     let rd = |i: usize| u32::from_le_bytes([data[i], data[i + 1], data[i + 2], data[i + 3]]);
     let params = [rd(6), rd(10), rd(14)];
     // защита от «подсунутого» файла с безумными параметрами
-    if params[0] > (1 << 20) || params[1] == 0 || params[1] > 20 || params[2] == 0 || params[2] > 8 {
+    if params[0] > (1 << 20) || params[1] == 0 || params[1] > 20 || params[2] == 0 || params[2] > 8
+    {
         return Err(other("неподдерживаемые параметры шифрования"));
     }
     let mut salt = [0u8; SALT_LEN];
@@ -118,7 +125,13 @@ pub fn unlock(master: &str) -> Result<Vault, UnlockError> {
     let nonce = XNonce::from_slice(&data[AAD_LEN..HEADER_LEN]);
     let plain = Zeroizing::new(
         cipher
-            .decrypt(nonce, Payload { msg: &data[HEADER_LEN..], aad: &data[..AAD_LEN] })
+            .decrypt(
+                nonce,
+                Payload {
+                    msg: &data[HEADER_LEN..],
+                    aad: &data[..AAD_LEN],
+                },
+            )
             .map_err(|_| UnlockError::Wrong)?,
     );
 
@@ -130,11 +143,23 @@ pub fn unlock(master: &str) -> Result<Vault, UnlockError> {
         for e in arr {
             let s = |k: &str| e[k].as_str().unwrap_or("").to_string();
             let id = e["id"].as_u64().unwrap_or(0);
-            entries.push(Entry { id, origin: s("o"), user: s("u"), pass: s("p"), note: s("n") });
+            entries.push(Entry {
+                id,
+                origin: s("o"),
+                user: s("u"),
+                pass: s("p"),
+                note: s("n"),
+            });
             next_id = next_id.max(id + 1);
         }
     }
-    Ok(Vault { key, salt, params, next_id, entries })
+    Ok(Vault {
+        key,
+        salt,
+        params,
+        next_id,
+        entries,
+    })
 }
 
 impl Vault {
@@ -161,7 +186,13 @@ impl Vault {
         getrandom::getrandom(&mut nonce).map_err(|e| e.to_string())?;
         let cipher = XChaCha20Poly1305::new(Key::from_slice(&self.key[..]));
         let ct = cipher
-            .encrypt(XNonce::from_slice(&nonce), Payload { msg: plain.as_slice(), aad: &aad })
+            .encrypt(
+                XNonce::from_slice(&nonce),
+                Payload {
+                    msg: plain.as_slice(),
+                    aad: &aad,
+                },
+            )
             .map_err(|_| "ошибка шифрования".to_string())?;
         out.extend_from_slice(&nonce);
         out.extend_from_slice(&ct);
@@ -177,7 +208,11 @@ impl Vault {
     }
 
     pub fn upsert(&mut self, origin: &str, user: &str, pass: &str, note: Option<&str>) -> Upsert {
-        if let Some(e) = self.entries.iter_mut().find(|e| e.origin == origin && e.user == user) {
+        if let Some(e) = self
+            .entries
+            .iter_mut()
+            .find(|e| e.origin == origin && e.user == user)
+        {
             let mut changed = false;
             if e.pass != pass {
                 e.pass = pass.to_string();
@@ -189,7 +224,11 @@ impl Vault {
                     changed = true;
                 }
             }
-            return if changed { Upsert::Updated } else { Upsert::Same };
+            return if changed {
+                Upsert::Updated
+            } else {
+                Upsert::Same
+            };
         }
         let id = self.next_id;
         self.next_id += 1;
@@ -204,7 +243,14 @@ impl Vault {
     }
 
     // pass = None или пусто: пароль не меняем
-    pub fn edit(&mut self, id: u64, origin: &str, user: &str, pass: Option<&str>, note: &str) -> bool {
+    pub fn edit(
+        &mut self,
+        id: u64,
+        origin: &str,
+        user: &str,
+        pass: Option<&str>,
+        note: &str,
+    ) -> bool {
         if let Some(e) = self.entries.iter_mut().find(|e| e.id == id) {
             e.origin = origin.to_string();
             e.user = user.to_string();
@@ -227,11 +273,20 @@ impl Vault {
     // CSV (Chrome / Edge / Firefox): возвращает (импортировано, пропущено)
     pub fn import_csv(&mut self, text: &str) -> (usize, usize) {
         let rows = parse_csv(text);
-        let Some(head) = rows.first() else { return (0, 0) };
+        let Some(head) = rows.first() else {
+            return (0, 0);
+        };
         let head: Vec<String> = head.iter().map(|h| h.trim().to_lowercase()).collect();
         let col = |names: &[&str]| head.iter().position(|h| names.contains(&h.as_str()));
         let (Some(ci_url), Some(ci_pass)) = (
-            col(&["url", "login_uri", "origin", "website", "web site", "hostname"]),
+            col(&[
+                "url",
+                "login_uri",
+                "origin",
+                "website",
+                "web site",
+                "hostname",
+            ]),
             col(&["password", "login_password"]),
         ) else {
             return (0, rows.len().saturating_sub(1));
@@ -243,13 +298,22 @@ impl Vault {
         for r in rows.iter().skip(1) {
             let get = |i: usize| r.get(i).map(|s| s.trim()).unwrap_or("");
             let url = get(ci_url);
-            let url = if url.contains("://") { url.to_string() } else { format!("https://{url}") };
+            let url = if url.contains("://") {
+                url.to_string()
+            } else {
+                format!("https://{url}")
+            };
             let pass = r.get(ci_pass).map(|s| s.as_str()).unwrap_or("");
             let user = ci_user.map(get).unwrap_or("");
             let note = ci_note.map(get).unwrap_or("");
             match origin_of(&url) {
                 Some(o) if !pass.is_empty() => {
-                    self.upsert(&o, user, pass, if note.is_empty() { None } else { Some(note) });
+                    self.upsert(
+                        &o,
+                        user,
+                        pass,
+                        if note.is_empty() { None } else { Some(note) },
+                    );
                     ok += 1;
                 }
                 _ => skipped += 1,
@@ -276,18 +340,25 @@ pub fn origin_of(url: &str) -> Option<String> {
         return None;
     }
     // authority кончается на первом / \ ? # — как и в браузере (обратный слэш считается слэшем)
-    let end = rest.find(|c| matches!(c, '/' | '\\' | '?' | '#')).unwrap_or(rest.len());
+    let end = rest.find(['/', '\\', '?', '#']).unwrap_or(rest.len());
     // всё до последней '@' — логин:пароль, настоящий хост после неё (https://good.com@evil.com — это evil.com)
     let hostport = rest[..end].rsplit('@').next()?.to_ascii_lowercase();
-    if hostport.is_empty() || hostport.chars().any(|c| c.is_whitespace() || c.is_control()) {
+    if hostport.is_empty()
+        || hostport
+            .chars()
+            .any(|c| c.is_whitespace() || c.is_control())
+    {
         return None;
     }
     let default_port = if scheme == "https" { ":443" } else { ":80" };
-    let hp = hostport.strip_suffix(default_port).unwrap_or(&hostport).to_string();
+    let hp = hostport
+        .strip_suffix(default_port)
+        .unwrap_or(&hostport)
+        .to_string();
     let host = if hp.starts_with('[') {
-        match hp.find(']') {
-            Some(i) => hp[..=i].to_string(),
-            None => return None,
+        {
+            let i = hp.find(']')?;
+            hp[..=i].to_string()
         }
     } else {
         hp.split(':').next().unwrap_or("").to_string()

@@ -1,8 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use serde_json::json;
-use std::path::PathBuf;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
+use std::path::PathBuf;
 use std::sync::{mpsc, OnceLock};
 use std::time::{Duration, Instant};
 #[cfg(windows)]
@@ -30,11 +30,19 @@ fn log_line(msg: &str) {
     // в debug-сборке есть консоль: сообщения видны прямо в терминале при cargo run
     eprintln!("[wist] {msg}");
     let p = std::env::temp_dir().join("wist.log");
-    match std::fs::OpenOptions::new().create(true).append(true).open(&p) {
+    match std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&p)
+    {
         Ok(mut f) => {
             let _ = writeln!(f, "{msg}");
         }
-        Err(e) => eprintln!("[wist] не открыть лог {:?}: {e} (код {:?})", p, e.raw_os_error()),
+        Err(e) => eprintln!(
+            "[wist] не открыть лог {:?}: {e} (код {:?})",
+            p,
+            e.raw_os_error()
+        ),
     }
 }
 macro_rules! elog {
@@ -50,7 +58,15 @@ const CLOSED_LIMIT: usize = 20;
 const DOWNLOAD_HISTORY_LIMIT: usize = 100;
 const HOME: &str = "wist:home";
 const TAB_HOTKEYS: &[&str] = &[
-    "reopen", "new", "close-active", "reload", "focus-url", "next-tab", "prev-tab", "back", "forward",
+    "reopen",
+    "new",
+    "close-active",
+    "reload",
+    "focus-url",
+    "next-tab",
+    "prev-tab",
+    "back",
+    "forward",
     "close-overlay",
 ];
 
@@ -133,8 +149,20 @@ struct MiniDef {
 }
 
 const MINIS: &[MiniDef] = &[
-    MiniDef { id: "spotify", name: "Spotify", url: "https://open.spotify.com", w: 560.0, zoom: 0.7 },
-    MiniDef { id: "yandex", name: "Яндекс Музыка", url: "https://music.yandex.ru", w: 480.0, zoom: 0.8 },
+    MiniDef {
+        id: "spotify",
+        name: "Spotify",
+        url: "https://open.spotify.com",
+        w: 560.0,
+        zoom: 0.7,
+    },
+    MiniDef {
+        id: "yandex",
+        name: "Яндекс Музыка",
+        url: "https://music.yandex.ru",
+        w: 480.0,
+        zoom: 0.8,
+    },
 ];
 
 // Скрипт, который живёт внутри страницы мини-приложения: читает трек из Media Session,
@@ -259,17 +287,17 @@ struct Mark {
 struct Settings {
     search: String, // google | ddg | brave
     history_limit: usize,
-    theme: String,  // dark | light
-    accent: String, // #rrggbb
+    theme: String,    // dark | light
+    accent: String,   // #rrggbb
     ui_color: String, // "" = стандартный, иначе #rrggbb: оттенок фона панелей и окон
     grad_on: bool,    // градиентный фон интерфейса
     grad_a: String,
     grad_b: String,
-    grad_angle: u16, // 0..=360
-    grad_str: u8,    // 10..=100: насколько цвета градиента перекрывают базовый фон
-    tab_idle: u32,    // минут без открытия до выгрузки вкладки; 0 = никогда
-    mem_saver: bool,  // экономный режим движка (флаги WebView2, нужен перезапуск)
-    music_vol: u8,    // громкость мини-плеера, 0..=100
+    grad_angle: u16,   // 0..=360
+    grad_str: u8,      // 10..=100: насколько цвета градиента перекрывают базовый фон
+    tab_idle: u32,     // минут без открытия до выгрузки вкладки; 0 = никогда
+    mem_saver: bool,   // экономный режим движка (флаги WebView2, нужен перезапуск)
+    music_vol: u8,     // громкость мини-плеера, 0..=100
     tabs_pos: String,  // left | top
     marks_pos: String, // right | top
     show_logo: bool,
@@ -277,7 +305,7 @@ struct Settings {
     show_date: bool,
     show_search: bool,
     wallpaper: String, // filename inside %APPDATA%\\Wist\\wallpapers
-    data_dir: String, // только для показа в настройках, на диск не пишется
+    data_dir: String,  // только для показа в настройках, на диск не пишется
 }
 
 fn load_settings() -> Settings {
@@ -302,12 +330,16 @@ fn load_settings() -> Settings {
         show_date: true,
         show_search: true,
         wallpaper: String::new(),
-        data_dir: data_dir().map(|d| d.display().to_string()).unwrap_or_default(),
+        data_dir: data_dir()
+            .map(|d| d.display().to_string())
+            .unwrap_or_default(),
     };
     // settings.txt в том же формате "ключ\tзначение", что и закладки
     for m in load("settings.txt") {
         match m.url.as_str() {
-            "search" if ["google", "ddg", "brave"].contains(&m.title.as_str()) => s.search = m.title,
+            "search" if ["google", "ddg", "brave"].contains(&m.title.as_str()) => {
+                s.search = m.title
+            }
             "search" => s.search = "google".into(),
             "history_limit" => {
                 if let Ok(n) = m.title.parse::<usize>() {
@@ -316,7 +348,9 @@ fn load_settings() -> Settings {
             }
             "theme" if m.title == "dark" || m.title == "light" => s.theme = m.title,
             "accent" if valid_hex(&m.title) => s.accent = m.title.to_lowercase(),
-            "ui_color" if m.title.is_empty() || valid_hex(&m.title) => s.ui_color = m.title.to_lowercase(),
+            "ui_color" if m.title.is_empty() || valid_hex(&m.title) => {
+                s.ui_color = m.title.to_lowercase()
+            }
             "tab_idle" => {
                 if let Ok(n) = m.title.parse::<u32>() {
                     s.tab_idle = n.min(240);
@@ -355,7 +389,10 @@ fn load_settings() -> Settings {
 }
 
 fn save_settings(s: &Settings) {
-    let kv = |k: &str, v: String| Mark { url: k.into(), title: v };
+    let kv = |k: &str, v: String| Mark {
+        url: k.into(),
+        title: v,
+    };
     save(
         "settings.txt",
         &[
@@ -370,9 +407,15 @@ fn save_settings(s: &Settings) {
             kv("tabs_pos", s.tabs_pos.clone()),
             kv("marks_pos", s.marks_pos.clone()),
             kv("show_logo", if s.show_logo { "1" } else { "0" }.to_string()),
-            kv("show_clock", if s.show_clock { "1" } else { "0" }.to_string()),
+            kv(
+                "show_clock",
+                if s.show_clock { "1" } else { "0" }.to_string(),
+            ),
             kv("show_date", if s.show_date { "1" } else { "0" }.to_string()),
-            kv("show_search", if s.show_search { "1" } else { "0" }.to_string()),
+            kv(
+                "show_search",
+                if s.show_search { "1" } else { "0" }.to_string(),
+            ),
             kv("wallpaper", s.wallpaper.clone()),
             kv("grad_on", if s.grad_on { "1" } else { "0" }.to_string()),
             kv("grad_a", s.grad_a.clone()),
@@ -382,7 +425,6 @@ fn save_settings(s: &Settings) {
         ],
     );
 }
-
 
 // ---------- тема и акцентный цвет ----------
 const DARK_VARS: &str = "--bg:#0a0a0a;--bg0:#050505;--panel:#090909;--card:#101010;--s1:#0e0e0e;--s2:#151515;--s3:#1f1f1f;\
@@ -407,13 +449,21 @@ fn rgb_of(hex: &str) -> (u8, u8, u8) {
 fn on_accent(hex: &str) -> &'static str {
     let f = |c: u8| {
         let x = c as f64 / 255.0;
-        if x <= 0.03928 { x / 12.92 } else { ((x + 0.055) / 1.055).powf(2.4) }
+        if x <= 0.03928 {
+            x / 12.92
+        } else {
+            ((x + 0.055) / 1.055).powf(2.4)
+        }
     };
     let (r, g, b) = rgb_of(hex);
     let l = 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
     let on_white = 1.05 / (l + 0.05);
     let on_black = (l + 0.05) / 0.0515;
-    if on_black > on_white { "#050505" } else { "#ffffff" }
+    if on_black > on_white {
+        "#050505"
+    } else {
+        "#ffffff"
+    }
 }
 
 fn is_light(s: &Settings) -> bool {
@@ -422,8 +472,18 @@ fn is_light(s: &Settings) -> bool {
 
 // Насколько (в %) цвет интерфейса подмешивается в каждую поверхность базовой темы
 const SURFACE_TINT: &[(&str, u8)] = &[
-    ("gap", 12), ("bg0", 12), ("bg", 14), ("panel", 14), ("card", 16), ("s1", 16),
-    ("s2", 21), ("s3", 27), ("ln3", 18), ("line", 24), ("bd", 30), ("bd2", 34),
+    ("gap", 12),
+    ("bg0", 12),
+    ("bg", 14),
+    ("panel", 14),
+    ("card", 16),
+    ("s1", 16),
+    ("s2", 21),
+    ("s3", 27),
+    ("ln3", 18),
+    ("line", 24),
+    ("bd", 30),
+    ("bd2", 34),
 ];
 
 fn var_val(vars: &str, key: &str) -> Option<String> {
@@ -455,7 +515,9 @@ fn set_look(s: &mut Settings, key: &str, val: &str) -> bool {
             if p.len() != 3 || !valid_hex(p[0]) || !valid_hex(p[1]) {
                 return false;
             }
-            let Ok(angle) = p[2].parse::<u16>() else { return false };
+            let Ok(angle) = p[2].parse::<u16>() else {
+                return false;
+            };
             s.grad_a = p[0].to_lowercase();
             s.grad_b = p[1].to_lowercase();
             s.grad_angle = angle.min(360);
@@ -473,7 +535,9 @@ fn look_css(s: &Settings, vars: &str) -> String {
         out.push_str(&format!("--ui:{};", s.ui_color));
         for (key, pct) in SURFACE_TINT {
             if let Some(base) = var_val(vars, key) {
-                out.push_str(&format!("--{key}:color-mix(in srgb,var(--ui) {pct}%,{base});"));
+                out.push_str(&format!(
+                    "--{key}:color-mix(in srgb,var(--ui) {pct}%,{base});"
+                ));
             }
         }
     }
@@ -489,7 +553,11 @@ fn look_css(s: &Settings, vars: &str) -> String {
 }
 
 fn theme_css(s: &Settings) -> String {
-    let accent = if valid_hex(&s.accent) { s.accent.as_str() } else { DEFAULT_ACCENT };
+    let accent = if valid_hex(&s.accent) {
+        s.accent.as_str()
+    } else {
+        DEFAULT_ACCENT
+    };
     let vars = if is_light(s) { LIGHT_VARS } else { DARK_VARS };
     format!(
         ":root{{color-scheme:{};{}{}--accent:{};--on-accent:{};\
@@ -508,29 +576,42 @@ fn themed(html: &str, s: &Settings) -> String {
 }
 
 fn wallpaper_path(s: &Settings) -> Option<PathBuf> {
-    if s.wallpaper.is_empty() { return None; }
+    if s.wallpaper.is_empty() {
+        return None;
+    }
     data_dir().map(|d| d.join("wallpapers").join(&s.wallpaper))
 }
 
-static WALLPAPER_SERVER: OnceLock<Option<(String, mpsc::Sender<Option<PathBuf>>)>> = OnceLock::new();
+static WALLPAPER_SERVER: OnceLock<Option<(String, mpsc::Sender<Option<PathBuf>>)>> =
+    OnceLock::new();
 
 fn serve_wallpaper(mut stream: TcpStream, file: Option<&std::path::Path>) {
     let mut req = [0u8; 2048];
     let n = stream.read(&mut req).unwrap_or(0);
     let request = String::from_utf8_lossy(&req[..n]);
     let Some(file) = file else {
-        let _ = stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        let _ = stream
+            .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
         return;
     };
     let Ok(bytes) = std::fs::read(file) else {
-        let _ = stream.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        let _ = stream
+            .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
         return;
     };
     if bytes.is_empty() {
-        let _ = stream.write_all(b"HTTP/1.1 204 No Content\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+        let _ = stream.write_all(
+            b"HTTP/1.1 204 No Content\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+        );
         return;
     }
-    let mime = match file.extension().and_then(|x| x.to_str()).unwrap_or("").to_ascii_lowercase().as_str() {
+    let mime = match file
+        .extension()
+        .and_then(|x| x.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase()
+        .as_str()
+    {
         "gif" => "image/gif",
         "png" => "image/png",
         "jpg" | "jpeg" => "image/jpeg",
@@ -539,44 +620,64 @@ fn serve_wallpaper(mut stream: TcpStream, file: Option<&std::path::Path>) {
         _ => "video/mp4",
     };
     let range = request.lines().find_map(|line| {
-        let value = line.strip_prefix("Range: bytes=").or_else(|| line.strip_prefix("range: bytes="))?;
+        let value = line
+            .strip_prefix("Range: bytes=")
+            .or_else(|| line.strip_prefix("range: bytes="))?;
         let (a, b) = value.trim().split_once('-')?;
         let start = a.parse::<usize>().ok()?;
-        let end = if b.is_empty() { bytes.len() - 1 } else { b.parse::<usize>().ok()? };
-        Some((start.min(bytes.len() - 1), end.min(bytes.len() - 1).max(start.min(bytes.len() - 1))))
+        let end = if b.is_empty() {
+            bytes.len() - 1
+        } else {
+            b.parse::<usize>().ok()?
+        };
+        Some((
+            start.min(bytes.len() - 1),
+            end.min(bytes.len() - 1).max(start.min(bytes.len() - 1)),
+        ))
     });
-    let (start, end, status) = range.map_or((0, bytes.len() - 1, "200 OK"), |(a,b)| (a,b,"206 Partial Content"));
+    let (start, end, status) = range.map_or((0, bytes.len() - 1, "200 OK"), |(a, b)| {
+        (a, b, "206 Partial Content")
+    });
     let body = &bytes[start..=end];
     let mut head = format!(
         "HTTP/1.1 {status}\r\nContent-Type: {mime}\r\nContent-Length: {}\r\nAccept-Ranges: bytes\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-store\r\nConnection: close\r\n",
         body.len()
     );
     if status == "206 Partial Content" {
-        head.push_str(&format!("Content-Range: bytes {start}-{end}/{}\r\n", bytes.len()));
+        head.push_str(&format!(
+            "Content-Range: bytes {start}-{end}/{}\r\n",
+            bytes.len()
+        ));
     }
     head.push_str("\r\n");
     let _ = stream.write_all(head.as_bytes());
     let _ = stream.write_all(body);
 }
 fn wallpaper_server(path: Option<PathBuf>) -> Option<String> {
-    let (url, tx) = WALLPAPER_SERVER.get_or_init(|| {
-        let listener = TcpListener::bind("127.0.0.1:0").ok()?;
-        listener.set_nonblocking(true).ok()?;
-        let port = listener.local_addr().ok()?.port();
-        let (tx, rx) = mpsc::channel::<Option<PathBuf>>();
-        std::thread::spawn(move || {
-            let mut current: Option<PathBuf> = None;
-            loop {
-                while let Ok(next) = rx.try_recv() { current = next; }
-                match listener.accept() {
-                    Ok((stream, _)) => serve_wallpaper(stream, current.as_deref()),
-                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => std::thread::sleep(Duration::from_millis(40)),
-                    Err(_) => std::thread::sleep(Duration::from_millis(100)),
+    let (url, tx) = WALLPAPER_SERVER
+        .get_or_init(|| {
+            let listener = TcpListener::bind("127.0.0.1:0").ok()?;
+            listener.set_nonblocking(true).ok()?;
+            let port = listener.local_addr().ok()?.port();
+            let (tx, rx) = mpsc::channel::<Option<PathBuf>>();
+            std::thread::spawn(move || {
+                let mut current: Option<PathBuf> = None;
+                loop {
+                    while let Ok(next) = rx.try_recv() {
+                        current = next;
+                    }
+                    match listener.accept() {
+                        Ok((stream, _)) => serve_wallpaper(stream, current.as_deref()),
+                        Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                            std::thread::sleep(Duration::from_millis(40))
+                        }
+                        Err(_) => std::thread::sleep(Duration::from_millis(100)),
+                    }
                 }
-            }
-        });
-        Some((format!("http://127.0.0.1:{port}/wallpaper"), tx))
-    }).as_ref()?;
+            });
+            Some((format!("http://127.0.0.1:{port}/wallpaper"), tx))
+        })
+        .as_ref()?;
     let _ = tx.send(path);
     Some(url.clone())
 }
@@ -589,12 +690,22 @@ fn wallpaper_markup(s: &Settings) -> (String, bool) {
     let Some(url) = wallpaper_server(Some(path.clone())) else {
         return (String::new(), false);
     };
-    let ext = path.extension().and_then(|x| x.to_str()).unwrap_or("").to_ascii_lowercase();
+    let ext = path
+        .extension()
+        .and_then(|x| x.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
     let markup = if ["gif", "png", "jpg", "jpeg", "webp"].contains(&ext.as_str()) {
         format!("<img src=\"{url}\" alt=\"\">")
     } else {
-        let mime = if ext == "webm" { "video/webm" } else { "video/mp4" };
-        format!("<video autoplay muted loop playsinline><source src=\"{url}\" type=\"{mime}\"></video>")
+        let mime = if ext == "webm" {
+            "video/webm"
+        } else {
+            "video/mp4"
+        };
+        format!(
+            "<video autoplay muted loop playsinline><source src=\"{url}\" type=\"{mime}\"></video>"
+        )
     };
     (markup, true)
 }
@@ -614,7 +725,10 @@ fn mix_rgb(a: (u8, u8, u8), b: (u8, u8, u8), share_a: f64) -> (u8, u8, u8) {
 // Подложка окна под цвет интерфейса (чтобы при ресайзе и первой отрисовке не мелькал чужой цвет)
 fn tinted_bg(s: &Settings, neutral: (u8, u8, u8), pct: f64, use_grad: bool) -> (u8, u8, u8, u8) {
     let (c, share) = if use_grad && s.grad_on && valid_hex(&s.grad_a) && valid_hex(&s.grad_b) {
-        (mix_rgb(rgb_of(&s.grad_a), rgb_of(&s.grad_b), 0.5), s.grad_str as f64 / 100.0)
+        (
+            mix_rgb(rgb_of(&s.grad_a), rgb_of(&s.grad_b), 0.5),
+            s.grad_str as f64 / 100.0,
+        )
     } else if valid_hex(&s.ui_color) {
         (rgb_of(&s.ui_color), pct)
     } else {
@@ -625,16 +739,47 @@ fn tinted_bg(s: &Settings, neutral: (u8, u8, u8), pct: f64, use_grad: bool) -> (
 }
 
 fn main_bg(s: &Settings) -> (u8, u8, u8, u8) {
-    tinted_bg(s, if is_light(s) { (230, 230, 235) } else { (0, 0, 0) }, 0.12, true)
+    tinted_bg(
+        s,
+        if is_light(s) {
+            (230, 230, 235)
+        } else {
+            (0, 0, 0)
+        },
+        0.12,
+        true,
+    )
 }
 fn overlay_bg(s: &Settings) -> (u8, u8, u8, u8) {
-    tinted_bg(s, if is_light(s) { (255, 255, 255) } else { (14, 14, 14) }, 0.16, false)
+    tinted_bg(
+        s,
+        if is_light(s) {
+            (255, 255, 255)
+        } else {
+            (14, 14, 14)
+        },
+        0.16,
+        false,
+    )
 }
 fn settings_bg(s: &Settings) -> (u8, u8, u8, u8) {
-    tinted_bg(s, if is_light(s) { (242, 242, 245) } else { (10, 10, 10) }, 0.14, true)
+    tinted_bg(
+        s,
+        if is_light(s) {
+            (242, 242, 245)
+        } else {
+            (10, 10, 10)
+        },
+        0.14,
+        true,
+    )
 }
 fn win_theme(s: &Settings) -> Theme {
-    if is_light(s) { Theme::Light } else { Theme::Dark }
+    if is_light(s) {
+        Theme::Light
+    } else {
+        Theme::Dark
+    }
 }
 
 fn start_html(s: &Settings) -> String {
@@ -645,12 +790,24 @@ fn start_html(s: &Settings) -> String {
     };
     let (wallpaper_markup, has_wallpaper) = wallpaper_markup(s);
     let mut classes = Vec::new();
-    if !s.show_logo { classes.push("no-logo"); }
-    if !s.show_clock { classes.push("no-clock"); }
-    if !s.show_date { classes.push("no-date"); }
-    if !s.show_search { classes.push("no-search"); }
-    if has_wallpaper { classes.push("has-wallpaper"); }
-    if !s.show_logo && !s.show_clock && !s.show_date && !s.show_search { classes.push("empty-start"); }
+    if !s.show_logo {
+        classes.push("no-logo");
+    }
+    if !s.show_clock {
+        classes.push("no-clock");
+    }
+    if !s.show_date {
+        classes.push("no-date");
+    }
+    if !s.show_search {
+        classes.push("no-search");
+    }
+    if has_wallpaper {
+        classes.push("has-wallpaper");
+    }
+    if !s.show_logo && !s.show_clock && !s.show_date && !s.show_search {
+        classes.push("empty-start");
+    }
     themed(START, s)
         .replace("<body>", &format!("<body class=\"{}\">", classes.join(" ")))
         .replace("__WALLPAPER__", &wallpaper_markup)
@@ -799,7 +956,12 @@ fn overlay_rect(window: &Window, kind: &str, h: f64, s: &Settings) -> Rect {
         size: LogicalSize::new(ow, h).into(),
     }
 }
-fn create_overlay(window: &Window, proxy: &EventLoopProxy<Cmd>, s: &Settings, ctx: &mut WebContext) -> Overlay {
+fn create_overlay(
+    window: &Window,
+    proxy: &EventLoopProxy<Cmd>,
+    s: &Settings,
+    ctx: &mut WebContext,
+) -> Overlay {
     let p = proxy.clone();
     let h = 480.0;
     let view = WebViewBuilder::with_web_context(ctx)
@@ -813,7 +975,15 @@ fn create_overlay(window: &Window, proxy: &EventLoopProxy<Cmd>, s: &Settings, ct
         })
         .build_as_child(window)
         .expect("не создался оверлей");
-    Overlay { kind: "", id: 0, closing: false, shown: false, view, h, last_used: Instant::now() }
+    Overlay {
+        kind: "",
+        id: 0,
+        closing: false,
+        shown: false,
+        view,
+        h,
+        last_used: Instant::now(),
+    }
 }
 
 // Открывает всплывашку нужного вида (то же, что делает сообщение "overlay", но для наведения мышью)
@@ -885,7 +1055,10 @@ fn place_mini(main: &Window, mini: &Window, w: f64, s: &Settings) {
     if let Ok(p) = main.inner_position() {
         let x = p.x as f64 + sz.width as f64 - (right_w + 8.0 + w) * k;
         let y = p.y as f64 + (top_h + 6.0) * k;
-        mini.set_outer_position(tao::dpi::PhysicalPosition::new(x.round() as i32, y.round() as i32));
+        mini.set_outer_position(tao::dpi::PhysicalPosition::new(
+            x.round() as i32,
+            y.round() as i32,
+        ));
     }
 }
 
@@ -917,7 +1090,9 @@ fn create_mini(
         let _ = owner;
         builder.with_always_on_top(true)
     };
-    let window = builder.build(target).expect("не создалось окно мини-приложения");
+    let window = builder
+        .build(target)
+        .expect("не создалось окно мини-приложения");
 
     let id = def.id;
     let (p_ipc, p_new) = (proxy.clone(), proxy.clone());
@@ -986,7 +1161,7 @@ fn to_url(text: &str, engine: &str) -> String {
 // Через сколько неактивную вкладку можно выгружать. None — никогда.
 // Пока идёт «освободить память сейчас» (free_until), порог нулевой.
 fn idle_limit(s: &Settings, free_until: Option<Instant>) -> Option<Duration> {
-    if free_until.map_or(false, |t| Instant::now() < t) {
+    if free_until.is_some_and(|t| Instant::now() < t) {
         return Some(Duration::ZERO);
     }
     (s.tab_idle > 0).then(|| Duration::from_secs(s.tab_idle as u64 * 60))
@@ -998,29 +1173,44 @@ fn idle_limit(s: &Settings, free_until: Option<Instant>) -> Option<Duration> {
 static DATA_DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
 
 fn data_dir() -> Option<PathBuf> {
-    DATA_DIR.get_or_init(|| {
-        let base = dirs::config_dir().or_else(|| std::env::var_os("APPDATA").map(PathBuf::from))?;
-        let dir = base.join("Wist");
-        if let Err(e) = std::fs::create_dir_all(&dir) {
-            elog!("data_dir: не создать {:?}: {e} (код {:?})", dir, e.raw_os_error());
-            return None;
-        }
-        Some(dir)
-    }).clone()
+    DATA_DIR
+        .get_or_init(|| {
+            let base =
+                dirs::config_dir().or_else(|| std::env::var_os("APPDATA").map(PathBuf::from))?;
+            let dir = base.join("Wist");
+            if let Err(e) = std::fs::create_dir_all(&dir) {
+                elog!(
+                    "data_dir: не создать {:?}: {e} (код {:?})",
+                    dir,
+                    e.raw_os_error()
+                );
+                return None;
+            }
+            Some(dir)
+        })
+        .clone()
 }
 
 // Можно ли реально создать файл в папке. Если нет, Chromium сам открывает окно «Сохранение»
 // с ошибкой «нет разрешения», поэтому недоступную папку подсовывать ему нельзя.
 fn dir_writable(dir: &std::path::Path) -> bool {
     if let Err(e) = std::fs::create_dir_all(dir) {
-        elog!("dir_writable: не создать {:?}: {e} (код {:?})", dir, e.raw_os_error());
+        elog!(
+            "dir_writable: не создать {:?}: {e} (код {:?})",
+            dir,
+            e.raw_os_error()
+        );
         return false;
     }
     let probe = dir.join(format!(".wist_probe_{}", std::process::id()));
     let ok = match std::fs::File::create(&probe) {
         Ok(_) => true,
         Err(e) => {
-            elog!("dir_writable: не записать в {:?}: {e} (код {:?})", dir, e.raw_os_error());
+            elog!(
+                "dir_writable: не записать в {:?}: {e} (код {:?})",
+                dir,
+                e.raw_os_error()
+            );
             false
         }
     };
@@ -1033,20 +1223,23 @@ fn dir_writable(dir: &std::path::Path) -> bool {
 static DL_DIR: OnceLock<PathBuf> = OnceLock::new();
 
 fn downloads_dir() -> PathBuf {
-    DL_DIR.get_or_init(|| {
-        let preferred = dirs::download_dir()
-            .or_else(|| std::env::var_os("USERPROFILE").map(|p| PathBuf::from(p).join("Downloads")));
-        if let Some(d) = preferred {
-            if dir_writable(&d) {
-                return d;
+    DL_DIR
+        .get_or_init(|| {
+            let preferred = dirs::download_dir().or_else(|| {
+                std::env::var_os("USERPROFILE").map(|p| PathBuf::from(p).join("Downloads"))
+            });
+            if let Some(d) = preferred {
+                if dir_writable(&d) {
+                    return d;
+                }
             }
-        }
-        let fallback = dirs::data_local_dir()
-            .map(|d| d.join("Wist").join("Downloads"))
-            .unwrap_or_else(std::env::temp_dir);
-        let _ = std::fs::create_dir_all(&fallback);
-        fallback
-    }).clone()
+            let fallback = dirs::data_local_dir()
+                .map(|d| d.join("Wist").join("Downloads"))
+                .unwrap_or_else(std::env::temp_dir);
+            let _ = std::fs::create_dir_all(&fallback);
+            fallback
+        })
+        .clone()
 }
 
 fn download_target(name: &str) -> PathBuf {
@@ -1058,7 +1251,10 @@ fn download_target(name: &str) -> PathBuf {
     if !candidate.exists() {
         return candidate;
     }
-    let stem = base.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| name.to_string());
+    let stem = base
+        .file_stem()
+        .map(|s| s.to_string_lossy().to_string())
+        .unwrap_or_else(|| name.to_string());
     let ext = base.extension().map(|e| e.to_string_lossy().to_string());
     let suffix = ext.map(|e| format!(".{e}")).unwrap_or_default();
     for n in 1..1000 {
@@ -1122,11 +1318,14 @@ fn save(name: &str, marks: &[Mark]) {
 fn save_downloads(downloads: &[Download]) {
     let mut text = String::new();
     for d in downloads {
-        text.push_str(&json!({
-            "url": d.url,
-            "path": d.path.to_string_lossy(),
-            "status": d.status,
-        }).to_string());
+        text.push_str(
+            &json!({
+                "url": d.url,
+                "path": d.path.to_string_lossy(),
+                "status": d.status,
+            })
+            .to_string(),
+        );
         text.push('\n');
     }
     if let Err(e) = std::fs::write(data_file("downloads.json"), text) {
@@ -1141,10 +1340,16 @@ fn is_web(url: &str) -> bool {
 fn open_path(path: &std::path::Path) {
     #[cfg(target_os = "windows")]
     {
-        let windir = std::env::var_os("WINDIR").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(r"C:\Windows"));
+        let windir = std::env::var_os("WINDIR")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from(r"C:\Windows"));
         let explorer = windir.join("explorer.exe");
         if let Err(e) = std::process::Command::new(&explorer).arg(path).spawn() {
-            elog!("open_path: failed to launch {:?} for {:?}: {e}", explorer, path);
+            elog!(
+                "open_path: failed to launch {:?} for {:?}: {e}",
+                explorer,
+                path
+            );
         }
     }
     #[cfg(target_os = "macos")]
@@ -1161,17 +1366,27 @@ fn open_path(path: &std::path::Path) {
     }
 }
 
-
 fn full_window_rect(window: &Window) -> Rect {
     let s = window.inner_size();
     let k = window.scale_factor();
     Rect {
         position: LogicalPosition::new(0.0, 0.0).into(),
-        size: LogicalSize::new((s.width as f64 / k).max(1.0), (s.height as f64 / k).max(1.0)).into(),
+        size: LogicalSize::new(
+            (s.width as f64 / k).max(1.0),
+            (s.height as f64 / k).max(1.0),
+        )
+        .into(),
     }
 }
 
-fn apply_bounds(window: &Window, ui: &WebView, tabs: &[Tab], extra_left: f64, extra_right: f64, settings: &Settings) {
+fn apply_bounds(
+    window: &Window,
+    ui: &WebView,
+    tabs: &[Tab],
+    extra_left: f64,
+    extra_right: f64,
+    settings: &Settings,
+) {
     let l = layout(window, extra_left, extra_right, settings);
     let _ = ui.set_bounds(Rect {
         position: LogicalPosition::new(0.0, 0.0).into(),
@@ -1227,7 +1442,10 @@ document.addEventListener('mousedown', () => window.ipc.postMessage('close-overl
 "#;
 
     let fullscreen_script = format!("document.addEventListener('fullscreenchange',()=>window.ipc.postMessage('fs:{id}:'+(document.fullscreenElement?'1':'0')));document.addEventListener('webkitfullscreenchange',()=>window.ipc.postMessage('fs:{id}:'+(document.webkitFullscreenElement?'1':'0')));");
-    let init = format!("{}\n{}\n{}", hotkey_script, PW_CAPTURE_JS, fullscreen_script);
+    let init = format!(
+        "{}\n{}\n{}",
+        hotkey_script, PW_CAPTURE_JS, fullscreen_script
+    );
     let builder = WebViewBuilder::with_web_context(ctx)
         .with_bounds(page_rect)
         .with_initialization_script(&init)
@@ -1270,7 +1488,10 @@ document.addEventListener('mousedown', () => window.ipc.postMessage('close-overl
                 .unwrap_or_else(|| std::ffi::OsString::from(file_name_from_url(&url)));
             let proposed = path.display().to_string();
             *path = download_target(&name.to_string_lossy());
-            elog!("загрузка: движок предложил {proposed:?}, сохраняем в {:?} (диалог подавлен)", path);
+            elog!(
+                "загрузка: движок предложил {proposed:?}, сохраняем в {:?} (диалог подавлен)",
+                path
+            );
             let _ = p4.send_event(Cmd::Download(url, path.clone()));
             true
         })
@@ -1326,7 +1547,11 @@ fn restore_tab(
     start: &str,
     ctx: &mut WebContext,
 ) {
-    let url = if is_start_url(&t.url) { HOME.to_string() } else { t.url.clone() };
+    let url = if is_start_url(&t.url) {
+        HOME.to_string()
+    } else {
+        t.url.clone()
+    };
     let view = spawn_view(window, proxy, t.id, &url, page_rect, start, ctx);
     if (t.zoom - 1.0).abs() > 0.01 {
         let _ = view.zoom(t.zoom);
@@ -1339,13 +1564,22 @@ fn restore_tab(
 }
 
 fn downloads_json(downloads: &[Download], limit: usize) -> serde_json::Value {
-    downloads.iter().rev().take(limit).enumerate().map(|(i, d)| json!({
-        "index": i,
-        "name": d.path.file_name().unwrap_or_default().to_string_lossy(),
-        "path": d.path.to_string_lossy(),
-        "status": d.status,
-        "url": d.url,
-    })).collect::<Vec<_>>().into()
+    downloads
+        .iter()
+        .rev()
+        .take(limit)
+        .enumerate()
+        .map(|(i, d)| {
+            json!({
+                "index": i,
+                "name": d.path.file_name().unwrap_or_default().to_string_lossy(),
+                "path": d.path.to_string_lossy(),
+                "status": d.status,
+                "url": d.url,
+            })
+        })
+        .collect::<Vec<_>>()
+        .into()
 }
 
 fn render(
@@ -1412,7 +1646,7 @@ fn render(
             "sleep": t.view.is_none(),
         })).collect::<Vec<_>>(),
         "marks": marks.iter().map(|m| json!({"title": m.title, "url": m.url})).collect::<Vec<_>>(),
-        "history": if overlay.map_or(false, |o| o.kind == "history" && !o.closing) {
+        "history": if overlay.is_some_and(|o| o.kind == "history" && !o.closing) {
             history.iter().rev().take(40).map(|m| json!({"url": m.url, "title": m.title})).collect::<Vec<_>>()
         } else {
             Vec::new()
@@ -1498,7 +1732,10 @@ fn pw_vault_state(pw: &Pw) -> &'static str {
 
 // Состояние для оверлея. Пароли сюда не попадают никогда: только сайт, логины и флаги.
 fn pw_overlay_json(pw: &Pw, tabs: &[Tab], active: u32) -> serde_json::Value {
-    let cur = tabs.iter().find(|t| t.id == active).and_then(|t| vault::origin_of(&t.url));
+    let cur = tabs
+        .iter()
+        .find(|t| t.id == active)
+        .and_then(|t| vault::origin_of(&t.url));
     let save = pw.mode == "save";
     let (site, user, update) = match (&pw.pending, save) {
         (Some(p), true) => (p.origin.clone(), p.user.clone(), p.update),
@@ -1544,13 +1781,17 @@ fn pw_push(pw: &Pw) {
 
 fn pw_toast(pw: &Pw, msg: &str) {
     if let Some(w) = &pw.win {
-        let _ = w.view.evaluate_script(&format!("pwToast({})", json_str(msg)));
+        let _ = w
+            .view
+            .evaluate_script(&format!("pwToast({})", json_str(msg)));
     }
 }
 
 // Кладёт ожидающий пароль в хранилище (оно должно быть открыто)
 fn pw_commit(pw: &mut Pw) -> bool {
-    let Some(p) = pw.pending.take() else { return false };
+    let Some(p) = pw.pending.take() else {
+        return false;
+    };
     let Some(vt) = pw.vault.as_mut() else {
         pw.pending = Some(p);
         return false;
@@ -1621,7 +1862,13 @@ if(pw)set(pw,P);
 })"#;
 
 fn fill_js(origin: &str, user: &str, pass: &str) -> String {
-    format!("{}({},{},{})", FILL_JS, json_str(origin), json_str(user), json_str(pass))
+    format!(
+        "{}({},{},{})",
+        FILL_JS,
+        json_str(origin),
+        json_str(user),
+        json_str(pass)
+    )
 }
 
 // Перехват входа на странице: submit / Enter / клик по кнопке при заполненном поле пароля.
@@ -1669,8 +1916,10 @@ fn pw_handle(
     let _ = window;
     let now = Instant::now();
     // всё, что трогает записи, работает только при открытом хранилище
-    if matches!(name, "pw-add" | "pw-edit" | "pw-del" | "pw-secret" | "pw-import" | "pw-fill" | "pw-save-confirm")
-        && pw.vault.is_none()
+    if matches!(
+        name,
+        "pw-add" | "pw-edit" | "pw-del" | "pw-secret" | "pw-import" | "pw-fill" | "pw-save-confirm"
+    ) && pw.vault.is_none()
     {
         return;
     }
@@ -1706,10 +1955,17 @@ fn pw_handle(
             if body.len() > 4096 {
                 return;
             }
-            let tab = id.parse::<u32>().ok().and_then(|i| tabs.iter().find(|t| t.id == i));
+            let tab = id
+                .parse::<u32>()
+                .ok()
+                .and_then(|i| tabs.iter().find(|t| t.id == i));
             let Some(tab) = tab else { return };
-            let Some(origin) = vault::origin_of(src).or_else(|| vault::origin_of(&tab.url)) else { return };
-            let Ok(v) = serde_json::from_str::<serde_json::Value>(body) else { return };
+            let Some(origin) = vault::origin_of(src).or_else(|| vault::origin_of(&tab.url)) else {
+                return;
+            };
+            let Ok(v) = serde_json::from_str::<serde_json::Value>(body) else {
+                return;
+            };
             let user = v["u"].as_str().unwrap_or("").trim().to_string();
             let pass = v["p"].as_str().unwrap_or("").to_string();
             let delay = v["d"].as_u64().unwrap_or(0).min(5000);
@@ -1718,7 +1974,11 @@ fn pw_handle(
             }
             let mut update = false;
             if let Some(vt) = pw.vault.as_ref() {
-                match vt.entries.iter().find(|e| e.origin == origin && e.user == user) {
+                match vt
+                    .entries
+                    .iter()
+                    .find(|e| e.origin == origin && e.user == user)
+                {
                     Some(e) if e.pass == pass => return, // такой пароль уже сохранён
                     Some(_) => update = true,
                     None => {}
@@ -1747,7 +2007,9 @@ fn pw_handle(
             }
             pw.mode = "save";
             pw.err = false;
-            let open = overlay.as_ref().map_or(false, |o| o.kind == "pw" && !o.closing);
+            let open = overlay
+                .as_ref()
+                .is_some_and(|o| o.kind == "pw" && !o.closing);
             if !open {
                 let _ = proxy.send_event(Cmd::Ui("overlay:pwsave".into()));
             }
@@ -1784,7 +2046,9 @@ fn pw_handle(
                     pw.used = now;
                 }
                 Err(vault::UnlockError::Wrong) => pw_toast(pw, "Неверный мастер-пароль"),
-                Err(vault::UnlockError::Other(e)) => pw_toast(pw, &format!("Не удалось открыть хранилище: {e}")),
+                Err(vault::UnlockError::Other(e)) => {
+                    pw_toast(pw, &format!("Не удалось открыть хранилище: {e}"))
+                }
             }
             master.zeroize();
         }
@@ -1801,7 +2065,7 @@ fn pw_handle(
                         pw.exists = true;
                         pw.used = now;
                         // человек нажал «Создать хранилище» из подсказки «сохранить пароль»
-                        if pw.pending.as_ref().map_or(false, |p| p.confirmed) {
+                        if pw.pending.as_ref().is_some_and(|p| p.confirmed) {
                             pw_commit(pw);
                         }
                     }
@@ -1823,11 +2087,17 @@ fn pw_handle(
         }
         "pw-fill" => {
             pw.used = now;
-            let Some(id) = arg.parse::<u64>().ok() else { return };
+            let Some(id) = arg.parse::<u64>().ok() else {
+                return;
+            };
             let js = {
                 let Some(vt) = pw.vault.as_ref() else { return };
-                let Some(e) = vt.entries.iter().find(|e| e.id == id) else { return };
-                let Some(t) = tabs.iter().find(|t| t.id == active) else { return };
+                let Some(e) = vt.entries.iter().find(|e| e.id == id) else {
+                    return;
+                };
+                let Some(t) = tabs.iter().find(|t| t.id == active) else {
+                    return;
+                };
                 // подставляем только на тот origin, для которого запись сохранена
                 if vault::origin_of(&t.url).as_deref() != Some(e.origin.as_str()) {
                     return;
@@ -1856,9 +2126,15 @@ fn pw_handle(
             }
         }
         "pw-add" | "pw-edit" => {
-            let Ok(v) = serde_json::from_str::<serde_json::Value>(arg) else { return };
+            let Ok(v) = serde_json::from_str::<serde_json::Value>(arg) else {
+                return;
+            };
             let raw = v["o"].as_str().unwrap_or("").trim().to_string();
-            let url = if raw.contains("://") { raw } else { format!("https://{raw}") };
+            let url = if raw.contains("://") {
+                raw
+            } else {
+                format!("https://{raw}")
+            };
             let Some(origin) = vault::origin_of(&url) else {
                 pw_toast(pw, "Некорректный адрес. Поддерживается только https://");
                 return;
@@ -1898,10 +2174,17 @@ fn pw_handle(
         "pw-secret" => {
             pw.used = now;
             if let Some((id, mode)) = arg.split_once('\t') {
-                if let (Ok(id), Some(w), Some(vt)) = (id.parse::<u64>(), pw.win.as_ref(), pw.vault.as_ref()) {
+                if let (Ok(id), Some(w), Some(vt)) =
+                    (id.parse::<u64>(), pw.win.as_ref(), pw.vault.as_ref())
+                {
                     if let Some(e) = vt.entries.iter().find(|e| e.id == id) {
                         let mode = if mode == "copy" { "copy" } else { "reveal" };
-                        let js = zeroize::Zeroizing::new(format!("pwSecret({},{},{})", id, json_str(mode), json_str(&e.pass)));
+                        let js = zeroize::Zeroizing::new(format!(
+                            "pwSecret({},{},{})",
+                            id,
+                            json_str(mode),
+                            json_str(&e.pass)
+                        ));
                         let _ = w.view.evaluate_script(&js);
                     }
                 }
@@ -2017,7 +2300,11 @@ fn app_icon() -> Option<tao::window::Icon> {
 fn main() {
     // Один контекст на все webview: общий профиль/окружение WebView2 — меньше процессов и памяти.
     // None = стандартная папка профиля (куки и логины сохраняются как раньше).
-    elog!("main: старт, exe={:?}, temp={:?}", std::env::current_exe().ok(), std::env::temp_dir());
+    elog!(
+        "main: старт, exe={:?}, temp={:?}",
+        std::env::current_exe().ok(),
+        std::env::temp_dir()
+    );
     let wv_profile = dirs::data_local_dir().map(|d| d.join("Wist").join("WebView2"));
     let mut web_ctx = WebContext::new(wv_profile);
     let event_loop = EventLoopBuilder::<Cmd>::with_user_event().build();
@@ -2034,7 +2321,7 @@ fn main() {
     // поэтому файл не зависит ни от старых настроек, ни от выбранной вкладки.
     // %USERPROFILE% в аргументах никто не раскрывает, поэтому подставляем настоящий путь.
     // Аргументы Chromium разделяются пробелом: запятая склеивала их в один мусорный ключ.
-        let mut args = format!(
+    let mut args = format!(
         "--download-default-directory=\"{}\" \
          --renderer-process-limit=4 \
          --js-flags=--max-old-space-size=256 \
@@ -2080,7 +2367,18 @@ fn main() {
             .into(),
         })
         .with_background_color(main_bg(&settings))
-        .with_html(themed(UI, &settings).replace("__WIST_VERSION__", env!("CARGO_PKG_VERSION")).replace("__WIST_UPDATE_DEMO__", if std::env::var_os("WIST_UPDATE_DEMO").is_some() { "true" } else { "false" }))
+        .with_html(
+            themed(UI, &settings)
+                .replace("__WIST_VERSION__", env!("CARGO_PKG_VERSION"))
+                .replace(
+                    "__WIST_UPDATE_DEMO__",
+                    if std::env::var_os("WIST_UPDATE_DEMO").is_some() {
+                        "true"
+                    } else {
+                        "false"
+                    },
+                ),
+        )
         .with_on_page_load_handler(move |event, _| {
             if matches!(event, PageLoadEvent::Finished) {
                 let _ = ui_ready_proxy.send_event(Cmd::Ui("ready".into()));
@@ -2092,7 +2390,15 @@ fn main() {
         .build_as_child(&window)
         .expect("не создался интерфейс");
 
-    let mut tabs = vec![new_tab(&window, &proxy, 0, HOME, l.page, &start_html(&settings), &mut web_ctx)];
+    let mut tabs = vec![new_tab(
+        &window,
+        &proxy,
+        0,
+        HOME,
+        l.page,
+        &start_html(&settings),
+        &mut web_ctx,
+    )];
     let mut active = 0u32;
     let mut next_id = 1u32;
     let mut marks = load("bookmarks.txt");
@@ -2115,7 +2421,12 @@ fn main() {
     let mut pw = Pw::new();
     let mut minis: Vec<Mini> = MINIS
         .iter()
-        .map(|d| Mini { def: d, win: None, st: MiniState::default(), visible: false })
+        .map(|d| Mini {
+            def: d,
+            win: None,
+            st: MiniState::default(),
+            visible: false,
+        })
         .collect();
     let mut music_src: Option<&'static str> = None; // какое мини-приложение играло последним
     let mut music_out_at: Option<Instant> = None; // когда закрыть всплывашку музыки, если мышь ушла
@@ -2143,7 +2454,7 @@ fn main() {
                                 } else {
                                     t.title.clone()
                                 };
-                                if history.last().map_or(true, |m| m.url != url) {
+                                if history.last().is_none_or(|m| m.url != url) {
                                     history.push(Mark {
                                         url: url.clone(),
                                         title: clean_title,
@@ -2276,7 +2587,7 @@ fn main() {
                                 };
                                 hide_minis(&mut minis);
                                 music_out_at = None;
-                                let same = overlay.as_ref().map_or(false, |o| o.kind == kind && !o.closing);
+                                let same = overlay.as_ref().is_some_and(|o| o.kind == kind && !o.closing);
                                 if same {
                                     if let Some(o) = overlay.as_mut() {
                                         begin_close_overlay(o, &proxy);
@@ -2393,7 +2704,7 @@ fn main() {
                             "music-in" => {
                                 skip_render = true;
                                 music_out_at = None;
-                                let free = overlay.as_ref().map_or(true, |o| o.kind.is_empty() && !o.closing);
+                                let free = overlay.as_ref().is_none_or(|o| o.kind.is_empty() && !o.closing);
                                 if free
                                     && pick_source(&minis, music_src).is_some()
                                     && !minis.iter().any(|m| m.visible)
@@ -2425,11 +2736,11 @@ fn main() {
                                 }
                             }
                             "overlay-drop" => {
-                                let stale = overlay.as_ref().map_or(true, |o| Some(o.id as usize) != num || !o.closing);
+                                let stale = overlay.as_ref().is_none_or(|o| Some(o.id as usize) != num || !o.closing);
                                 if !stale {
                                     // закрыли подсказку «сохранить пароль» крестиком/кликом мимо — забываем введённое
-                                    let was_pw_save = pw.mode == "save" && overlay.as_ref().map_or(false, |o| o.kind == "pw");
-                                    if was_pw_save && pw.pending.as_ref().map_or(false, |p| !p.confirmed) {
+                                    let was_pw_save = pw.mode == "save" && overlay.as_ref().is_some_and(|o| o.kind == "pw");
+                                    if was_pw_save && pw.pending.as_ref().is_some_and(|p| !p.confirmed) {
                                         pw.pending = None;
                                     }
                                     pw.err = false;
@@ -2856,7 +3167,7 @@ fn main() {
                                     // пока шла проверка, вкладку могли открыть
                                     let idle = idle_limit(&settings, free_until);
                                     if t.id != active
-                                        && idle.map_or(false, |d| Instant::now().saturating_duration_since(t.last_active) >= d)
+                                        && idle.is_some_and(|d| Instant::now().saturating_duration_since(t.last_active) >= d)
                                     {
                                         t.view = None;
                                     }
@@ -2950,7 +3261,7 @@ fn main() {
                     apply_theme(&settings, &window, &ui, overlay.as_ref(), settings_win.as_ref(), pw.win.as_ref(), downloads_win.as_ref(), &tabs);
                 }
 
-                if fullscreen_tab.map_or(false, |id| id != active) {
+                if fullscreen_tab.is_some_and(|id| id != active) {
                     fullscreen_tab = None;
                     window.set_fullscreen(None);
                     let _ = ui.set_visible(true);
@@ -3007,16 +3318,16 @@ fn main() {
                         save("history.txt", &history);
                     }
                     *control_flow = ControlFlow::Exit;
-                } else if settings_win.as_ref().map_or(false, |s| s.window.id() == window_id) {
+                } else if settings_win.as_ref().is_some_and(|s| s.window.id() == window_id) {
                     // закрыли окно настроек — главное живёт дальше
                     settings_win = None;
-                } else if pw.win.as_ref().map_or(false, |w| w.window.id() == window_id) {
+                } else if pw.win.as_ref().is_some_and(|w| w.window.id() == window_id) {
                     pw.win = None;
-                } else if downloads_win.as_ref().map_or(false, |w| w.window.id() == window_id) {
+                } else if downloads_win.as_ref().is_some_and(|w| w.window.id() == window_id) {
                     downloads_win = None;
                 } else if let Some(m) = minis
                     .iter_mut()
-                    .find(|m| m.win.as_ref().map_or(false, |w| w.window.id() == window_id))
+                    .find(|m| m.win.as_ref().is_some_and(|w| w.window.id() == window_id))
                 {
                     // Alt+F4 на мини-приложении: просто прячем, музыка продолжает играть
                     m.visible = false;
@@ -3032,13 +3343,13 @@ fn main() {
         // ---------- фоновое обслуживание ----------
         let now = Instant::now();
 
-        if hist_dirty.map_or(false, |t0| now >= t0 + HIST_SAVE_DELAY) {
+        if hist_dirty.is_some_and(|t0| now >= t0 + HIST_SAVE_DELAY) {
             save("history.txt", &history);
             hist_dirty = None;
         }
 
         // мышь ушла со значка музыки и не вернулась на всплывашку — закрываем её
-        if music_out_at.map_or(false, |t| now >= t) {
+        if music_out_at.is_some_and(|t| now >= t) {
             music_out_at = None;
             if let Some(o) = overlay.as_mut() {
                 if o.kind == "music" && !o.closing {
@@ -3059,7 +3370,7 @@ fn main() {
         }
 
         // оверлей простаивает — убиваем процесс, при наведении он поднимется снова
-        if overlay.as_ref().map_or(false, |o| {
+        if overlay.as_ref().is_some_and(|o| {
             o.kind.is_empty() && !o.closing && now.saturating_duration_since(o.last_used) >= OVERLAY_IDLE
         }) {
             overlay = None;
@@ -3071,7 +3382,7 @@ fn main() {
             pw_push(&pw);
             let _ = proxy.send_event(Cmd::Ui("pw-refresh".into()));
         }
-        if pw.pending.as_ref().map_or(false, |p| now >= p.expires) {
+        if pw.pending.as_ref().is_some_and(|p| now >= p.expires) {
             pw.pending = None;
         }
 
@@ -3086,10 +3397,10 @@ fn main() {
                     if t.id == active || t.view.is_none() || !(is_web(&t.url) || is_start_url(&t.url)) {
                         continue;
                     }
-                    if idle.map_or(true, |d| now.saturating_duration_since(t.last_active) < d) {
+                    if idle.is_none_or(|d| now.saturating_duration_since(t.last_active) < d) {
                         continue;
                     }
-                    if t.probe.map_or(false, |p| now.saturating_duration_since(p) < PROBE_TIMEOUT) {
+                    if t.probe.is_some_and(|p| now.saturating_duration_since(p) < PROBE_TIMEOUT) {
                         continue;
                     }
                     t.probe = Some(now);

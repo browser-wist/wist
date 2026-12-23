@@ -2,7 +2,7 @@
 
 **Wist** — компактный браузер для Windows на базе [Wry](https://github.com/tauri-apps/wry), [TAO](https://github.com/tauri-apps/tao) и Microsoft Edge WebView2.
 
-[![Release](https://img.shields.io/github/v/release/WIST-Browser/wist?label=release)](https://github.com/WIST-Browser/wist/releases)
+[![Release](https://img.shields.io/github/v/release/WiisTTeria/wist?label=release)](https://github.com/WiisTTeria/wist/releases)
 [![License](https://img.shields.io/badge/license-see%20repository-lightgrey)](LICENSE)
 
 ## Возможности
@@ -22,7 +22,7 @@
 
 ## Скачать и установить
 
-Откройте страницу **[Wist Releases](https://github.com/WIST-Browser/wist/releases)** и скачайте файл `Wist-Setup-1.1.0.exe` из последнего релиза.
+Откройте страницу **[Wist Releases](https://github.com/WiisTTeria/wist/releases)** и скачайте файл `Wist-Setup-1.1.1.exe` из последнего релиза.
 
 1. Запустите установщик.
 2. Подтвердите запрос Windows на права администратора.
@@ -81,11 +81,11 @@ target\release\wist.exe
 
 ## Обновления
 
-Wist проверяет наличие новой версии через GitHub Releases этого репозитория. Установщик и заметки к выпуску публикуются на странице [Releases](https://github.com/WIST-Browser/wist/releases).
+Wist проверяет наличие новой версии через GitHub Releases этого репозитория. Установщик и заметки к выпуску публикуются на странице [Releases](https://github.com/WiisTTeria/wist/releases).
 
 ## Обратная связь
 
-Сообщайте об ошибках и предлагайте улучшения через [GitHub Issues](https://github.com/WIST-Browser/wist/issues).
+Сообщайте об ошибках и предлагайте улучшения через [GitHub Issues](https://github.com/WiisTTeria/wist/issues).
 
 ---
 

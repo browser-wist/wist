@@ -467,8 +467,7 @@ document.querySelectorAll('#limits button').forEach(b =>
   b.addEventListener('click', () => send('set:history_limit:' + b.dataset.v)));
 
 document.getElementById('openData').addEventListener('click', () => send('open-data'));
-document.getElementById('checkUpdates').addEventListener('click',()=>{const b=document.getElementById('checkUpdates'),s=document.getElementById('updateCheckStatus');b.disabled=true;b.textContent='Checking...';s.textContent='Checking GitHub...';send('check-updates');setTimeout(()=>{b.disabled=false;b.textContent='Check for updates';s.textContent='The result will appear in the Wist window.'},1800)});
-
+document.getElementById('checkUpdates').addEventListener('click',()=>{const b=document.getElementById('checkUpdates'),s=document.getElementById('updateCheckStatus');b.disabled=true;b.textContent='Проверка...';s.textContent='Проверка запущена. Результат появится в окне Wist.';send('check-updates');b.disabled=false;b.textContent='Проверить обновления';});
 // ---------- память ----------
 let memSaver = false;
 document.querySelectorAll('#idleSeg button').forEach(b =>
