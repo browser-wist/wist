@@ -234,12 +234,10 @@ body.out .view{animation:pop-out .13s ease-in both}
       <span>Настройки</span>
     </span>
   </button>
-  <button class="bm-menu-item" onclick="send('quit')">
-    <span class="left-part">
-      <svg viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-      <span>Выход</span>
-    </span>
-  </button>
+<div id="wistUpdateMenuArea" style="display:none"><div class="bm-menu-sep"></div><button id="wistUpdateMenuItem" class="bm-menu-item" style="display:none" onclick="send('new');setTimeout(()=>send('go:https://github.com/WiisTTeria/wist/releases/latest'),120)">
+    <span class="left-part"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg><span>&#1053;&#1086;&#1074;&#1086;&#1077; &#1086;&#1073;&#1085;&#1086;&#1074;&#1083;&#1077;&#1085;&#1080;&#1077; &#1076;&#1086;&#1089;&#1090;&#1091;&#1087;&#1085;&#1086;</span></span>
+    <span class="k">&#8599;</span>
+  </button></div>
 </div>
 
 <div id="mu" class="view">
@@ -535,5 +533,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') send('close-overlay');
 });
 
+const WIST_OVERLAY_VERSION='__WIST_VERSION__';
+async function checkOverlayRelease(){try{const r=await fetch("https://api.github.com/repos/WiisTTeria/wist/releases/latest",{headers:{"Accept":"application/vnd.github+json"},cache:"no-store"});if(!r.ok)return;const d=await r.json();const v=String(d.tag_name||"").replace(/^v/i,"");const a=v.split(".").map(Number),b=WIST_OVERLAY_VERSION.split(".").map(Number);let cmp=0;for(let i=0;i<3;i++){if((a[i]||0)!==(b[i]||0)){cmp=(a[i]||0)>(b[i]||0)?1:-1;break}}if(cmp>0){const area=document.getElementById("wistUpdateMenuArea");if(area)area.style.display="block";const el=document.getElementById("wistUpdateMenuItem");if(el)el.style.display="flex";send("update-available")}}catch(e){console.debug("Wist release check:",e)}}
+checkOverlayRelease();
 send('overlay-ready');
 </script>

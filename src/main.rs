@@ -100,6 +100,19 @@ enum Cmd {
     Downloaded(String, bool),
 }
 
+fn download_file_is_ready(path: &PathBuf) -> bool {
+    let Ok(meta) = std::fs::metadata(path) else { return false; };
+    if meta.len() == 0 { return false; }
+    if meta.modified().ok().and_then(|t| t.elapsed().ok()).is_none_or(|age| age < Duration::from_secs(5)) { return false; }
+    #[cfg(windows)] {
+        use std::os::windows::fs::OpenOptionsExt;
+        return std::fs::OpenOptions::new().read(true).share_mode(0).open(path).is_ok();
+    }
+    #[cfg(not(windows))] {
+        true
+    }
+}
+
 #[derive(Clone)]
 struct Download {
     url: String,
@@ -572,7 +585,7 @@ fn theme_css(s: &Settings) -> String {
 }
 
 fn themed(html: &str, s: &Settings) -> String {
-    html.replace(THEME_MARK, &theme_css(s))
+    html.replace(THEME_MARK, &theme_css(s)).replace("__WIST_VERSION__", env!("CARGO_PKG_VERSION"))
 }
 
 fn wallpaper_path(s: &Settings) -> Option<PathBuf> {
@@ -2431,6 +2444,7 @@ fn main() {
     let mut music_src: Option<&'static str> = None; // какое мини-приложение играло последним
     let mut music_out_at: Option<Instant> = None; // когда закрыть всплывашку музыки, если мышь ушла
     let mut next_sweep: Instant = Instant::now() + SWEEP_EVERY;
+    let mut next_download_poll: Instant = Instant::now() + Duration::from_secs(2);
     let mut free_until: Option<Instant> = None; // «освободить память сейчас»: до этого момента порог простоя = 0
 
     event_loop.run(move |event, target, control_flow| {
@@ -2520,6 +2534,10 @@ fn main() {
                         match name {
                             "ready" => {
                                 ui_loaded = true;
+                            }
+                            "update-available" => {
+                                let _ = ui.evaluate_script("bmMoreBtn.classList.add('update-available')");
+                                skip_render = true;
                             }
                             "check-updates" => {
                                 let _ = ui.evaluate_script("checkWistUpdate(true)");
@@ -3342,6 +3360,21 @@ fn main() {
 
         // ---------- фоновое обслуживание ----------
         let now = Instant::now();
+        if now >= next_download_poll {
+            next_download_poll = now + Duration::from_secs(2);
+            let mut completed_by_probe = false;
+            for d in downloads.iter_mut().filter(|d| d.status == "качается") {
+                if download_file_is_ready(&d.path) {
+                    d.status = "готово".into();
+                    completed_by_probe = true;
+                    elog!("загрузка завершена по проверке файла: {:?}", d.path);
+                }
+            }
+            if completed_by_probe {
+                dl_dirty.get_or_insert_with(Instant::now);
+                let _ = proxy.send_event(Cmd::Ui("sync".into()));
+            }
+        }
 
         if hist_dirty.is_some_and(|t0| now >= t0 + HIST_SAVE_DELAY) {
             save("history.txt", &history);
@@ -3429,6 +3462,9 @@ fn main() {
         // когда проснуться в следующий раз: запись истории, смерть оверлея, обход вкладок
         if matches!(*control_flow, ControlFlow::Wait) {
             let mut wake = hist_dirty.map(|t0| t0 + HIST_SAVE_DELAY);
+            if downloads.iter().any(|d| d.status == "качается") {
+                wake = earlier(wake, next_download_poll);
+            }
             if let Some(t) = music_out_at {
                 wake = earlier(wake, t);
             }
