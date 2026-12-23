@@ -1,8 +1,14 @@
-﻿using System;
+using System;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Windows.Forms;
+[assembly: AssemblyTitle("Wist Setup")]
+[assembly: AssemblyProduct("Wist")]
+[assembly: AssemblyCompany("WIST-Browser")]
+[assembly: AssemblyDescription("Wist Browser Installer")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 internal static class WistLauncher {
     [STAThread]
     private static int Main() {
