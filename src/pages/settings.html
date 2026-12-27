@@ -1,164 +1,194 @@
 <!doctype html><meta charset="utf-8"><title>Настройки</title>
 <style>
-*{box-sizing:border-box}
-html,body{height:100%;margin:0;background:var(--ui-bg,var(--bg));background-attachment:fixed;color:var(--text);
-  font:13px/1.5 "SFMono-Regular",Consolas,"Liberation Mono",monospace;user-select:none;overflow:hidden}
-.tbar{height:40px;display:flex;align-items:stretch;justify-content:flex-end;
-  background:var(--rail,var(--panel));border-bottom:1px solid var(--line);position:relative;z-index:5}
-.tbar .grow{flex:1}
-.tbar .tb-brand{display:flex;align-items:center;gap:10px;padding:0 16px}
-.tbar .tb-brand svg{width:18px;height:18px;flex:none;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.tbar .tb-ttl{font-size:12px;font-weight:700;letter-spacing:2px}
-.tbar .tb-ttl i{font-style:normal;color:var(--accent)}
-.win-ctl{display:flex;align-self:stretch}
-.win-btn{width:46px;height:100%;border:0;background:transparent;color:var(--mid);cursor:pointer;
-  display:flex;align-items:center;justify-content:center;padding:0;transition:background .12s ease,color .12s ease}
-.win-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.win-btn:hover{background:var(--s3);color:var(--hi)}
-.win-btn.close:hover{background:var(--accent);color:var(--on-accent)}
-.app{display:flex;height:calc(100% - 40px)}
-
-.side{width:240px;flex:none;background:var(--rail,var(--panel));border-right:1px solid var(--line);
-  padding:22px 14px;display:flex;flex-direction:column;gap:4px}
-.brand{display:flex;align-items:center;gap:10px;padding:0 10px 18px;font-weight:700;letter-spacing:2px}
-.brand svg{width:22px;height:22px;flex:none}
-.brand i{font-style:normal;color:var(--accent)}
-.nav{position:relative;display:flex;align-items:center;gap:10px;width:100%;
-  border:0;border-radius:9px;background:transparent;color:var(--mid);font:inherit;
-  padding:10px 12px;text-align:left;cursor:pointer}
-.nav svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;
-  stroke-linecap:round;stroke-linejoin:round;flex:none}
-.nav:hover{background:var(--s2);color:var(--hi)}
-.nav.on{background:var(--s2);color:var(--hi)}
-.nav.on::before{content:"";position:absolute;left:-14px;top:9px;bottom:9px;width:3px;
-  border-radius:0 3px 3px 0;background:var(--accent)}
-
-.main{flex:1;overflow:auto;padding:32px 44px;scrollbar-width:thin;scrollbar-color:var(--bd2) transparent}
-.section{display:none;max-width:660px}
-.section.on{display:block}
-h2{font-size:19px;margin:0 0 4px}
-.sub{color:var(--muted);font-size:12px;margin:0 0 22px}
-
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:16px;overflow:hidden}
-.row{display:flex;align-items:center;justify-content:space-between;gap:20px;
-  padding:14px 16px;border-bottom:1px solid var(--s3)}
-.row:last-child{border-bottom:0}
-.start-note{padding:13px 16px 11px;text-align:left;color:var(--muted);font-size:11px;line-height:1.45;border-bottom:1px solid var(--s3)}
-.row.col{flex-direction:column;align-items:stretch;gap:10px}
-.t{font-weight:600}
-.d{color:var(--muted);font-size:11px;margin-top:2px}
-
-.opt{cursor:pointer}
-.opt:hover{background:var(--s2)}
-.radio{width:16px;height:16px;border-radius:50%;border:2px solid var(--bd2);flex:none;position:relative}
-.opt.on .radio{border-color:var(--accent)}
-.opt.on .radio::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--accent)}
-
-input[type=text]{width:100%;height:36px;padding:0 12px;border:1px solid var(--bd);border-radius:8px;
-  background:var(--bg0);color:var(--hi);font:inherit;font-size:12px;outline:none;user-select:text}
-input[type=text]:focus{border-color:var(--accent)}
-input::placeholder{color:var(--lo)}
-
-.btn{border:1px solid var(--bd);border-radius:8px;background:var(--s2);color:var(--tx);font:inherit;
-  font-size:12px;padding:8px 14px;cursor:pointer;white-space:nowrap}
-.btn:hover{border-color:var(--accent);color:var(--hi)}
-.btn.danger:hover,.btn.danger.arm{border-color:var(--dg-bd);background:var(--dg-bg);color:var(--dg-tx)}
-.seg{display:flex;gap:6px;flex-wrap:wrap}
-.seg button{border:1px solid var(--bd);border-radius:8px;background:var(--s1);color:var(--tx);font:inherit;
-  font-size:12px;padding:7px 12px;cursor:pointer}
-.seg button:hover{border-color:var(--accent);color:var(--hi)}
-.seg button.on{border-color:var(--accent);color:var(--hi);background:var(--ac-bg)}
-.group{color:var(--muted);font-size:10px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;margin:22px 0 8px 2px}
-.group:first-of-type{margin-top:0}
-.keys{display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end}
-.keys .or{color:var(--lo);font-size:11px;margin:0 3px}
-kbd{display:inline-block;min-width:26px;padding:3px 8px;border:1px solid var(--bd);border-bottom-width:2px;
-  border-radius:6px;background:var(--s2);color:var(--tx);font:inherit;font-size:11px;text-align:center}
-.path{font-size:11px;color:var(--mid);word-break:break-all;user-select:text;background:var(--bg0);border:1px solid var(--bd);border-radius:8px;padding:9px 11px}
-.about{display:flex;align-items:center;gap:16px;padding:20px 16px}
-.about svg{width:48px;height:48px}
-
-/* ---------- внешний вид ---------- */
-.pv{width:38px;height:24px;border-radius:6px;border:1px solid var(--bd);flex:none;position:relative;overflow:hidden}
-.pv::after{content:"";position:absolute;left:5px;right:5px;top:5px;height:4px;border-radius:2px;background:var(--accent)}
-.pv.dark{background:#0a0a0a}
-.pv.light{background:#f2f2f5}
-.opt .left{display:flex;align-items:center;gap:14px}
-.swatches{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.sw{width:32px;height:32px;border-radius:50%;border:2px solid transparent;padding:0;cursor:pointer;
-  background:var(--c);position:relative;transition:transform .12s ease,box-shadow .15s ease}
-.sw:hover{transform:scale(1.1)}
-.sw.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--c)}
-.sw.custom{background:var(--bg0);border:1px dashed var(--bd2);color:var(--mid);display:flex;align-items:center;justify-content:center}
-.sw.custom svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.sw.custom:hover{color:var(--hi);border-color:var(--lo)}
-.sw.custom.filled{background:var(--c);border:2px solid transparent;color:var(--on-accent-c,#fff)}
-.sw.custom.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--c)}
-.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:var(--scrim);z-index:50}
-.modal.on{display:flex;animation:fade-in .15s ease-out both}
-.picker{width:300px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;
-  box-shadow:0 20px 50px rgba(0,0,0,.45);animation:sec-in .2s cubic-bezier(.2,.8,.2,1) both}
-.picker h3{margin:0 0 12px;font-size:13px}
-.sv{position:relative;height:160px;border-radius:9px;cursor:crosshair;touch-action:none;
-  background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(var(--h,0),100%,50%))}
-.hue{position:relative;height:14px;margin-top:12px;border-radius:7px;cursor:pointer;touch-action:none;
-  background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
-.knob{position:absolute;width:16px;height:16px;border-radius:50%;border:2px solid #fff;
-  box-shadow:0 0 0 1px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.5);transform:translate(-50%,-50%);pointer-events:none}
-.hue .knob{top:50%}
-.pk-row{display:flex;align-items:center;gap:10px;margin-top:14px}
-.pk-prev{width:36px;height:36px;border-radius:9px;border:1px solid var(--bd);flex:none}
-.pk-row input{flex:1}
-.pk-row input.bad{border-color:var(--dg-tx)}
-.pk-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
-
-/* ---------- цвет интерфейса и градиент ---------- */
-.sw.reset{--c:var(--mid);background:linear-gradient(135deg,var(--s1) 50%,var(--s3) 50%);border:1px solid var(--bd2)}
-.switch{width:44px;height:24px;border-radius:12px;border:1px solid var(--bd);background:var(--s2);position:relative;
-  cursor:pointer;padding:0;flex:none;transition:background .15s ease,border-color .15s ease}
-.switch::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;
-  background:var(--mid);transition:left .15s ease,background .15s ease}
-.switch.on{background:var(--ac-bg);border-color:var(--accent)}
-.switch.on::after{left:22px;background:var(--accent)}
-.switch:hover{border-color:var(--accent)}
-.grad-body{transition:opacity .2s ease}
-.grad-body.off{opacity:.4;pointer-events:none}
-.grad-prev{height:56px;border-radius:10px;border:1px solid var(--bd)}
-.grad-cols{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
-.gc{display:flex;align-items:center;gap:10px}
-.range-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
-.range-row .val{color:var(--mid);font-size:12px;min-width:44px;text-align:left}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;
-  background:var(--bd);outline:none;margin:10px 0 2px;cursor:pointer}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;
-  background:var(--accent);border:2px solid var(--card);box-shadow:0 0 0 1px var(--bd2)}
-.presets{display:flex;gap:10px;flex-wrap:wrap}
-.pre{width:64px;height:36px;border-radius:9px;border:2px solid transparent;cursor:pointer;padding:0;
-  background:var(--g);transition:transform .12s ease,box-shadow .15s ease}
-.pre:hover{transform:scale(1.06)}
-.pre.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--accent)}
-.btn.primary{border-color:var(--ac-bd);background:var(--ac-bg);color:var(--hi)}
-.btn.primary:hover{border-color:var(--accent)}
-@keyframes fade-in{from{opacity:0}to{opacity:1}}
-@keyframes sec-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@keyframes side-in{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
-.app{animation:fade-in .25s ease-out both}
-.side{animation:side-in .3s cubic-bezier(.2,.8,.2,1) both}
-.section.on{animation:sec-in .22s cubic-bezier(.2,.8,.2,1) both}
-.nav,.opt,.btn,.seg button,.radio{transition:background .15s ease,border-color .15s ease,color .15s ease}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.look-menu{position:relative;z-index:10;margin:0 0 18px}
-.look-menu-trigger{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;border:1px solid var(--bd);border-radius:10px;background:var(--panel);color:var(--tx);font:inherit;font-size:12px;font-weight:600;cursor:pointer;text-align:left}
-.look-menu-trigger:hover,.look-menu.open .look-menu-trigger{border-color:var(--accent)}
-.look-menu-trigger .chevron{transition:transform .18s ease}
-.look-menu.open .chevron{transform:rotate(180deg)}
-.look-menu-list{display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;max-height:220px;overflow-y:auto;padding:5px;border:1px solid var(--bd);border-radius:10px;background:var(--card);box-shadow:0 12px 30px #0003;scrollbar-width:thin}
-.look-menu.open .look-menu-list{display:block}
-.look-menu-list button{display:block;width:100%;padding:9px 11px;border:0;border-radius:7px;background:transparent;color:var(--tx);font:inherit;font-size:12px;text-align:left;cursor:pointer}
-.look-menu-list button:hover,.look-menu-list button.on{background:var(--ac-bg);color:var(--hi)}
-#s-look .group[id]{scroll-margin-top:18px}
+*{box-sizing: border-box}
+html, body{height: 100%;margin: 0;background: var(--ui-bg, var(--bg));background-attachment: fixed;color: var(--text);font:
+    13px/1.5 "SFMono-Regular",
+    Consolas,
+    "Liberation Mono",
+    monospace;user-select: none;overflow: hidden}
+.tbar{height: 40px;display: flex;align-items: stretch;justify-content: flex-end;background: var(--rail, var(--panel));position: relative;z-index: 5}
+.tbar .grow{flex: 1}
+.tbar .tb-brand{display: flex;align-items: center;gap: 10px;padding: 0 16px}
+.tbar .tb-brand svg{width: 18px;height: 18px;flex: none;stroke: var(--accent);fill: none;stroke-width: 1.8;stroke-linecap: round;stroke-linejoin: round}
+.tbar .tb-ttl{font-size: 12px;font-weight: 700;letter-spacing: 2px}
+.tbar .tb-ttl i{font-style: normal;color: var(--accent)}
+.win-ctl{display: flex;align-self: stretch}
+.win-btn{width: 46px;height: 100%;border: 0;background: transparent;color: var(--mid);cursor: pointer;display: flex;align-items: center;justify-content: center;padding: 0;transition:
+    background 0.12s ease,
+    color 0.12s ease}
+.win-btn svg{width: 14px;height: 14px;stroke: currentColor;fill: none;stroke-width: 1.6;stroke-linecap: round;stroke-linejoin: round}
+.win-btn:hover{background: var(--s3);color: var(--hi)}
+.win-btn.close:hover{background: var(--accent);color: var(--on-accent)}
+.app{display: flex;height: calc(100% - 40px)}
+.side{flex: none;background: var(--rail, var(--panel));display: flex;flex-direction: column}
+.brand{display: flex;align-items: center;gap: 10px;padding: 0 10px 18px;font-weight: 700;letter-spacing: 2px}
+.brand svg{width: 22px;height: 22px;flex: none}
+.brand i{font-style: normal;color: var(--accent)}
+.nav{position: relative;display: flex;align-items: center;gap: 10px;width: 100%;border: 0;background: transparent;color: var(--mid);font: inherit;text-align: left;cursor: pointer}
+.nav svg{width: 16px;height: 16px;stroke: currentColor;fill: none;stroke-width: 1.8;stroke-linecap: round;stroke-linejoin: round;flex: none}
+.nav:hover{color: var(--hi)}
+.nav.on::before{content: "";position: absolute;left: -14px;top: 9px;bottom: 9px;width: 3px;border-radius: 0 3px 3px 0;background: var(--accent)}
+.main{flex: 1;overflow: auto;scrollbar-width: thin;scrollbar-color: var(--bd2) transparent}
+.section{display: none}
+.section.on{display: block}
+h2{margin: 0 0 4px}
+.sub{color: var(--muted);font-size: 12px;margin: 0 0 22px}
+.card{background: var(--card);border: 1px solid var(--line);margin-bottom: 16px;overflow: hidden}
+.row{display: flex;align-items: center;justify-content: space-between;gap: 20px;border-bottom: 1px solid var(--s3)}
+.row:last-child{border-bottom: 0}
+.start-note{padding: 13px 16px 11px;text-align: left;color: var(--muted);font-size: 11px;line-height: 1.45;border-bottom: 1px solid var(--s3)}
+.row.col{flex-direction: column;align-items: stretch;gap: 10px}
+.t{font-weight: 600}
+.d{color: var(--muted);font-size: 11px;margin-top: 2px}
+.opt{cursor: pointer}
+.opt:hover{background: var(--s2)}
+.radio{width: 16px;height: 16px;border-radius: 50%;border: 2px solid var(--bd2);flex: none;position: relative}
+.opt.on .radio{border-color: var(--accent)}
+.opt.on .radio::after{content: "";position: absolute;inset: 3px;border-radius: 50%;background: var(--accent)}
+input[type="text"]{width: 100%;padding: 0 12px;border: 1px solid var(--bd);background: var(--bg0);color: var(--hi);font: inherit;font-size: 12px;outline: none;user-select: text}
+input[type="text"]:focus{border-color: var(--accent)}
+input::placeholder{color: var(--lo)}
+.btn{border: 1px solid var(--bd);background: var(--s2);color: var(--tx);font: inherit;font-size: 12px;cursor: pointer;white-space: nowrap}
+.btn:hover{border-color: var(--accent);color: var(--hi)}
+.btn.danger:hover, .btn.danger.arm{border-color: var(--dg-bd);background: var(--dg-bg);color: var(--dg-tx)}
+.seg{flex-wrap: wrap}
+.seg button{border: 1px solid var(--bd);color: var(--tx);font: inherit;font-size: 12px;cursor: pointer}
+.seg button:hover{color: var(--hi)}
+.seg button.on{color: var(--hi)}
+.group{font-weight: 700;letter-spacing: 1.4px;text-transform: uppercase}
+.group:first-of-type{margin-top: 0}
+.keys{display: flex;align-items: center;gap: 5px;flex-wrap: wrap;justify-content: flex-end}
+.keys .or{color: var(--lo);font-size: 11px;margin: 0 3px}
+kbd{display: inline-block;min-width: 26px;padding: 3px 8px;border: 1px solid var(--bd);border-bottom-width: 2px;border-radius: 6px;background: var(--s2);color: var(--tx);font: inherit;font-size: 11px;text-align: center}
+.path{font-size: 11px;color: var(--mid);word-break: break-all;user-select: text;background: var(--bg0);border: 1px solid var(--bd);border-radius: 8px;padding: 9px 11px}
+.about{display: flex;align-items: center;gap: 16px;padding: 20px 16px}
+.about svg{width: 48px;height: 48px}
+.pv{width: 38px;height: 24px;border-radius: 6px;border: 1px solid var(--bd);flex: none;position: relative;overflow: hidden}
+.pv::after{content: "";position: absolute;left: 5px;right: 5px;top: 5px;height: 4px;border-radius: 2px;background: var(--accent)}
+.pv.dark{background: #0a0a0a}
+.pv.light{background: #f2f2f5}
+.opt .left{display: flex;align-items: center;gap: 14px}
+.swatches{display: flex;align-items: center;gap: 12px;flex-wrap: wrap}
+.sw{width: 32px;height: 32px;border-radius: 50%;border: 2px solid transparent;padding: 0;cursor: pointer;background: var(--c);position: relative;transition:
+    transform 0.12s ease,
+    box-shadow 0.15s ease}
+.sw:hover{transform: scale(1.1)}
+.sw.on{box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 4px var(--c)}
+.sw.custom{background: var(--bg0);border: 1px dashed var(--bd2);color: var(--mid);display: flex;align-items: center;justify-content: center}
+.sw.custom svg{width: 15px;height: 15px;stroke: currentColor;fill: none;stroke-width: 1.8;stroke-linecap: round;stroke-linejoin: round}
+.sw.custom:hover{color: var(--hi);border-color: var(--lo)}
+.sw.custom.filled{background: var(--c);border: 2px solid transparent;color: var(--on-accent-c, #fff)}
+.sw.custom.on{box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 4px var(--c)}
+.modal{position: fixed;inset: 0;display: none;align-items: center;justify-content: center;background: var(--scrim);z-index: 50}
+.modal.on{display: flex;animation: fade-in 0.15s ease-out both}
+.picker{width: 300px;background: var(--card);border: 1px solid var(--bd);border-radius: 14px;padding: 16px;box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);animation: sec-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both}
+.picker h3{margin: 0 0 12px;font-size: 13px}
+.sv{position: relative;height: 160px;border-radius: 9px;cursor: crosshair;touch-action: none;background:
+    linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(var(--h, 0), 100%, 50%))}
+.hue{position: relative;height: 14px;margin-top: 12px;border-radius: 7px;cursor: pointer;touch-action: none;background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)}
+.knob{position: absolute;width: 16px;height: 16px;border-radius: 50%;border: 2px solid #fff;box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.5),
+    0 2px 6px rgba(0, 0, 0, 0.5);transform: translate(-50%, -50%);pointer-events: none}
+.hue .knob{top: 50%}
+.pk-row{display: flex;align-items: center;gap: 10px;margin-top: 14px}
+.pk-prev{width: 36px;height: 36px;border-radius: 9px;border: 1px solid var(--bd);flex: none}
+.pk-row input{flex: 1}
+.pk-row input.bad{border-color: var(--dg-tx)}
+.pk-actions{display: flex;gap: 8px;justify-content: flex-end;margin-top: 16px}
+.sw.reset{--c: var(--mid);background: linear-gradient(135deg, var(--s1) 50%, var(--s3) 50%);border: 1px solid var(--bd2)}
+.switch{width: 44px;height: 24px;border-radius: 12px;border: 1px solid var(--bd);background: var(--s2);position: relative;cursor: pointer;padding: 0;flex: none;transition:
+    background 0.15s ease,
+    border-color 0.15s ease}
+.switch::after{content: "";position: absolute;top: 2px;left: 2px;width: 18px;height: 18px;border-radius: 50%;background: var(--mid);transition:
+    left 0.15s ease,
+    background 0.15s ease}
+.switch.on{background: var(--ac-bg);border-color: var(--accent)}
+.switch.on::after{left: 22px;background: var(--accent)}
+.switch:hover{border-color: var(--accent)}
+.grad-body{transition: opacity 0.2s ease}
+.grad-body.off{opacity: 0.4;pointer-events: none}
+.grad-prev{height: 56px;border-radius: 10px;border: 1px solid var(--bd)}
+.grad-cols{display: flex;align-items: center;gap: 22px;flex-wrap: wrap}
+.gc{display: flex;align-items: center;gap: 10px}
+.range-row{display: flex;align-items: center;justify-content: space-between;gap: 14px}
+.range-row .val{color: var(--mid);font-size: 12px;min-width: 44px;text-align: left}
+input[type="range"]{-webkit-appearance: none;appearance: none;width: 100%;height: 6px;border-radius: 3px;background: var(--bd);outline: none;margin: 10px 0 2px;cursor: pointer}
+input[type="range"]::-webkit-slider-thumb{-webkit-appearance: none;width: 18px;height: 18px;border-radius: 50%;background: var(--accent);border: 2px solid var(--card);box-shadow: 0 0 0 1px var(--bd2)}
+.presets{display: flex;gap: 10px;flex-wrap: wrap}
+.pre{width: 64px;height: 36px;border-radius: 9px;border: 2px solid transparent;cursor: pointer;padding: 0;background: var(--g);transition:
+    transform 0.12s ease,
+    box-shadow 0.15s ease}
+.pre:hover{transform: scale(1.06)}
+.pre.on{box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 4px var(--accent)}
+.btn.primary{border-color: var(--ac-bd);background: var(--ac-bg);color: var(--hi)}
+.btn.primary:hover{border-color: var(--accent)}
+@keyframes fade-in{
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes sec-in{
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes side-in{
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+.app{animation: fade-in 0.25s ease-out both}
+.side{animation: side-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both}
+.section.on{animation: sec-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both}
+.nav, .opt, .btn, .seg button, .radio{transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease}
+@media (prefers-reduced-motion: reduce){
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.side{overflow-y: auto;scrollbar-width: thin;scrollbar-color: var(--bd2) transparent}
+.nav-sub{display: none;flex-direction: column;gap: 2px;margin: 0 0 7px 28px;padding: 3px 0 3px 10px;border-left: 1px solid var(--line)}
+.side.look-open .nav-sub{display: flex;animation: sec-in 0.16s ease-out both}
+.nav-sub button{width: 100%;padding: 7px 10px;border: 0;border-radius: 7px;background: transparent;color: var(--mid);font: inherit;font-size: 11px;text-align: left;cursor: pointer;transition:
+    background 0.15s ease,
+    color 0.15s ease}
+.nav-sub button:hover, .nav-sub button.on{background: var(--s2);color: var(--hi)}
+.nav-sub button.on{box-shadow: inset 2px 0 var(--accent)}
+.layout-editor{display: none;grid-template-columns: repeat(2, minmax(0, 1fr));gap: 8px;width: 100%}
+.layout-editor.editing{display: grid}
+.layout-zone-editor{min-width: 0;padding: 9px;border: 1px solid var(--line);border-radius: 9px;background: var(--bg0)}
+.layout-drop{display: flex;flex-direction: column;gap: 5px;min-height: 54px;margin-top: 8px}
+.layout-chip{display: flex;align-items: center;gap: 8px;width: 100%;min-height: 34px;padding: 6px 9px;border: 1px solid var(--bd);border-radius: 7px;background: var(--s1);color: var(--tx);font: inherit;font-size: 11px;text-align: left;cursor: grab}
+.layout-chip:active{cursor: grabbing}
+.layout-chip.dragging{opacity: 0.35}
+.layout-drop.drag-over{outline: 1px dashed var(--accent);outline-offset: 3px}
+@media (max-width: 850px){
+  .layout-editor {
+    grid-template-columns: 1fr;
+  }
+}
 </style>
-<style id="wist-theme">/*__THEME__*/</style>
+<style id="wist-theme">/*__THEME__*/
+</style>
 
 <header class="tbar" id="tbar">
   <div class="tb-brand">
@@ -188,7 +218,17 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
       <span>WIST<i>●</i></span>
     </div>
     <button class="nav on" data-s="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Поиск</button>
-    <button class="nav" data-s="look"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.6 1.7-1.6H16a5 5 0 0 0 5-5c0-3.9-4-7.3-9-7.3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="14.5" cy="7.5" r="1"/></svg>Внешний вид</button>
+    <button class="nav" data-s="look" aria-expanded="false" aria-controls="lookSubnav"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.8 1.8-1.7 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-.9.8-1.6 1.7-1.6H16a5 5 0 0 0 5-5c0-3.9-4-7.3-9-7.3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7.5" r="1"/><circle cx="14.5" cy="7.5" r="1"/></svg>Внешний вид</button>
+    <div class="nav-sub" id="lookSubnav" aria-label="Разделы внешнего вида">
+      <button type="button" data-look-target="look-presets">&#1055;&#1088;&#1077;&#1089;&#1077;&#1090;&#1099;</button>
+      <button type="button" data-look-target="look-theme">Тема</button>
+      <button type="button" data-look-target="look-colors">Цвета</button>
+      <button type="button" data-look-target="look-font">&#1064;&#1088;&#1080;&#1092;&#1090;</button>
+      <button type="button" data-look-target="look-gradient">Градиент</button>
+      <button type="button" data-look-target="look-panels">Интерфейс</button>
+      <button type="button" data-look-target="look-start">Стартовая</button>
+      <button type="button" data-look-target="look-wallpaper">Фон</button>
+    </div>
     <button class="nav" data-s="downloads"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>Загрузки</button>
     <button class="nav" data-s="history"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>История</button>
     <button class="nav" data-s="memory"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"/></svg>Память</button>
@@ -210,9 +250,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
     <section id="s-look" class="section">
       <h2>Внешний вид</h2>
       <p class="sub">Тема, цвета и градиент интерфейса. Применяется сразу.</p>
-      <div class="look-menu" id="lookMenu"><button class="look-menu-trigger" id="lookMenuTrigger" aria-expanded="false" aria-controls="lookMenuList"><span>Перейти к разделу</span><span class="chevron">⌄</span></button><div class="look-menu-list" id="lookMenuList">
-        <button class="on" data-jump="look-theme">Тема</button><button data-jump="look-colors">Цвета</button><button data-jump="look-gradient">Градиент</button><button data-jump="look-panels">Панели</button><button data-jump="look-start">Стартовая</button><button data-jump="look-wallpaper">Фон</button>
-      </div></div>
       <div class="group" id="look-theme">Тема</div>
       <div class="card" id="themes">
         <div class="row opt" data-v="dark"><div class="left"><span class="pv dark"></span><div><div class="t">Тёмная</div><div class="d">Стандартная</div></div></div><span class="radio"></span></div>
@@ -280,11 +317,12 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;heigh
           </div>
         </div>
       </div>
-          <div class="group" id="look-panels">Расположение панелей</div>
+          <div class="group" id="look-panels">Расположение элементов</div>
       <div class="card">
         <div class="row col"><div><div class="t">Вкладки</div></div><div class="seg" id="tabsPos"><button data-v="left">Слева</button><button data-v="top">Сверху</button></div></div>
         <div class="row col"><div><div class="t">Закладки</div></div><div class="seg" id="marksPos"><button data-v="right">Справа</button><button data-v="top">Сверху</button></div></div>
       </div>
+      <div class="card" id="iconLayoutCard"><div class="row col"><div><div class="t">Своё расположение элементов</div><div class="d">Перетаскивай кнопки между зонами панелей, включая свободное место справа на верхней панели перед системными кнопками окна. При наведении появится точный предпросмотр позиции. Вкладки и содержимое избранного не перемещаются.</div></div><button class="btn" id="layoutEditToggle" type="button">Редактировать</button><div id="layoutEditor" class="layout-editor"><div class="layout-zone-editor"><div class="d">Левая панель · верх</div><div class="layout-drop" data-zone="0"></div></div><div class="layout-zone-editor"><div class="d">Верхняя панель</div><div class="layout-drop" data-zone="1"></div></div><div class="layout-zone-editor"><div class="d">Правая панель · верх</div><div class="layout-drop" data-zone="2"></div></div><div class="layout-zone-editor"><div class="d">Левая панель · низ</div><div class="layout-drop" data-zone="3"></div></div><div class="layout-zone-editor"><div class="d">Правая панель · низ</div><div class="layout-drop" data-zone="4"></div></div><div class="layout-zone-editor"><div class="d">Верхняя панель · до разделителя</div><div class="layout-drop" data-zone="5"></div></div><div class="layout-zone-editor"><div class="d">Верхняя панель · после разделителя</div><div class="layout-drop" data-zone="6"></div></div></div><div class="range-row"><label for="iconScale">Размер кнопок</label><span class="val" id="iconScaleValue">30 px</span></div><input id="iconScale" type="range" min="24" max="42" step="1" value="30"><div class="seg"><button class="btn primary" id="layoutReset" type="button">Сбросить расположение</button></div></div></div>
       <div class="group" id="look-start">Стартовая страница</div>
       <div class="card">
                 <div class="start-note">Отображение элементов стартовой страницы.</div>
@@ -441,26 +479,110 @@ const dragOk = e => e.target === tbar || e.target.classList.contains('grow') || 
 tbar.addEventListener('mousedown', e => { if (e.button === 0 && dragOk(e)) send('s-drag'); });
 tbar.addEventListener('dblclick', e => { if (dragOk(e)) send('s-toggle-max'); });
 
-const lookMenu = document.getElementById('lookMenu');
-const lookMenuTrigger = document.getElementById('lookMenuTrigger');
-lookMenuTrigger.addEventListener('click', () => {
-  const open = lookMenu.classList.toggle('open');
-  lookMenuTrigger.setAttribute('aria-expanded', String(open));
+const sideNav = document.querySelector('.side');
+const lookNav = document.querySelector('.nav[data-s="look"]');
+function showSettingsSection(key) {
+  document.querySelectorAll('.nav[data-s]').forEach(x => x.classList.toggle('on', x.dataset.s === key));
+  document.querySelectorAll('.section').forEach(s => s.classList.toggle('on', s.id === 's-' + key));
+}
+document.querySelectorAll('.nav[data-s]').forEach(b => b.addEventListener('click', () => {
+  const key = b.dataset.s;
+  showSettingsSection(key);
+  if (key === 'look') {
+    const open = sideNav.classList.toggle('look-open');
+    lookNav.setAttribute('aria-expanded', String(open));
+  } else {
+    sideNav.classList.remove('look-open');
+    lookNav.setAttribute('aria-expanded', 'false');
+  }
+}));
+const mainPane = document.querySelector('.main');
+let lookTargets = [...document.querySelectorAll('#s-look .group[id]')];
+let lookSpyFrame = 0;
+let lookScrollFrame = 0;
+let lookScrollToken = 0;
+let lookPinnedTarget = null;
+
+function setLookActive(id) {
+  document.querySelectorAll('#lookSubnav button[data-look-target]').forEach(b => {
+    const active = b.dataset.lookTarget === id;
+    if (b.classList.contains('on') !== active) b.classList.toggle('on', active);
+  });
+}
+
+function syncLookSubnav() {
+  if (lookSpyFrame) return;
+  lookSpyFrame = requestAnimationFrame(() => {
+    lookSpyFrame = 0;
+    const lookSection = document.getElementById('s-look');
+    if (!lookSection.classList.contains('on') || !lookTargets.length) return;
+
+    // После выбора пункта сохраняем его активным даже если несколько
+    // коротких секций одновременно помещаются в окне. Снимаем фиксацию
+    // только при реальном пользовательском намерении прокрутить страницу.
+    if (lookPinnedTarget) {
+      setLookActive(lookPinnedTarget);
+      return;
+    }
+
+    lookTargets = [...document.querySelectorAll('#s-look .group[id]')];
+    const edge = mainPane.getBoundingClientRect().top + 88;
+    let current = lookTargets[0];
+    for (const target of lookTargets) {
+      if (target.getBoundingClientRect().top <= edge) current = target;
+      else break;
+    }
+    if (mainPane.scrollTop + mainPane.clientHeight >= mainPane.scrollHeight - 4) current = lookTargets[lookTargets.length - 1];
+    setLookActive(current.id);
+  });
+}
+
+function releaseLookPin() {
+  if (!lookPinnedTarget) return;
+  lookPinnedTarget = null;
+  syncLookSubnav();
+}
+mainPane.addEventListener('scroll', syncLookSubnav, {passive:true});
+mainPane.addEventListener('wheel', releaseLookPin, {passive:true});
+mainPane.addEventListener('touchstart', releaseLookPin, {passive:true});
+mainPane.addEventListener('pointerdown', releaseLookPin, {passive:true});
+mainPane.addEventListener('keydown', e => {
+  if (['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key)) releaseLookPin();
 });
-document.querySelectorAll('#lookMenuList button[data-jump]').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('#lookMenuList button').forEach(x => x.classList.toggle('on', x === b));
-  lookMenuTrigger.querySelector('span').textContent = b.textContent.trim();
-  lookMenu.classList.remove('open');
-  lookMenuTrigger.setAttribute('aria-expanded', 'false');
-  document.getElementById(b.dataset.jump)?.scrollIntoView({behavior:'smooth', block:'start'});
-}));
-document.addEventListener('click', e => { if (!lookMenu.contains(e.target)) { lookMenu.classList.remove('open'); lookMenuTrigger.setAttribute('aria-expanded', 'false'); } });
+document.querySelectorAll('#lookSubnav button[data-look-target]').forEach(b => b.addEventListener('click', () => {
+  showSettingsSection('look');
+  sideNav.classList.add('look-open');
+  lookNav.setAttribute('aria-expanded', 'true');
 
-document.querySelectorAll('.nav').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('.nav').forEach(x => x.classList.toggle('on', x === b));
-  document.querySelectorAll('.section').forEach(s => s.classList.toggle('on', s.id === 's-' + b.dataset.s));
-}));
+  const target = document.getElementById(b.dataset.lookTarget);
+  if (!target) return;
 
+  lookScrollToken++;
+  const token = lookScrollToken;
+  if (lookScrollFrame) cancelAnimationFrame(lookScrollFrame);
+  lookPinnedTarget = target.id;
+  setLookActive(target.id);
+
+  requestAnimationFrame(() => {
+    if (token !== lookScrollToken) return;
+    const from = mainPane.scrollTop;
+    const to = Math.max(0, Math.min(mainPane.scrollHeight - mainPane.clientHeight,
+      from + target.getBoundingClientRect().top - mainPane.getBoundingClientRect().top - 24));
+    const distance = to - from;
+    const duration = Math.min(520, Math.max(260, Math.abs(distance) * 0.42));
+    const started = performance.now();
+    const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3)/2;
+    function step(now) {
+      if (token !== lookScrollToken) return;
+      const t = Math.min(1, (now - started) / duration);
+      mainPane.scrollTop = from + distance * ease(t);
+      if (t < 1) lookScrollFrame = requestAnimationFrame(step);
+      else lookScrollFrame = 0;
+    }
+    lookScrollFrame = requestAnimationFrame(step);
+  });
+}));
+requestAnimationFrame(syncLookSubnav);
 document.querySelectorAll('#engines .opt').forEach(r =>
   r.addEventListener('click', () => send('set:search:' + r.dataset.v)));
 document.querySelectorAll('#limits button').forEach(b =>
@@ -766,6 +888,14 @@ function renderLook(s) {
 
 function render(st) {
   const s = st.settings;
+  window.__wistFeat && window.__wistFeat(s);
+  const layoutCard = document.getElementById('iconLayoutCard');
+  const layoutToggle = document.getElementById('layoutEditToggle');
+  if (layoutCard && layoutToggle) {
+    const editing = !!s.icon_editing;
+    layoutCard.classList.toggle('editing', editing);
+    layoutToggle.textContent = editing ? '\u0413\u043e\u0442\u043e\u0432\u043e' : '\u0420\u0435\u0434\u0430\u043a\u0442\u0438\u0440\u043e\u0432\u0430\u0442\u044c';
+  }
   document.querySelectorAll('#themes .opt').forEach(r => r.classList.toggle('on', r.dataset.v === s.theme));
   curAccent = (s.accent || '#d71921').toLowerCase();
   let preset = false;
@@ -802,5 +932,101 @@ function render(st) {
   }
 }
 
+const DEFAULT_ICON_LAYOUT='brand|back,forward,reload,address,spotify,yandex,music|bookmark|downloads,history|||menu';
+const ICON_LABELS={brand:'Логотип Wist',downloads:'Загрузки',history:'История',back:'Назад',forward:'Вперёд',reload:'Обновить',spotify:'Spotify',yandex:'Яндекс Музыка',music:'Мини-плеер',menu:'Меню (⋮)',bookmark:'Избранное',address:'Адресная строка'};
+let iconLayout=DEFAULT_ICON_LAYOUT,iconScale=30;const layoutEditor=document.getElementById('layoutEditor');
+function drawIconLayout(){const zones=iconLayout.split('|');layoutEditor.querySelectorAll('.layout-drop').forEach((drop,i)=>{drop.replaceChildren();(zones[i]||'').split(',').filter(Boolean).forEach(key=>{const b=document.createElement('button');b.type='button';b.className='layout-chip';b.draggable=true;b.textContent='⠿  '+(ICON_LABELS[key]||key);b.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',key);b.classList.add('dragging')});b.addEventListener('dragend',()=>b.classList.remove('dragging'));b.addEventListener('dragover',e=>e.preventDefault());b.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();moveLayoutItem(e.dataTransfer.getData('text/plain'),i,key)});drop.append(b)})})}
+function moveLayoutItem(key,zone,before=''){if(!Object.prototype.hasOwnProperty.call(ICON_LABELS,key))return;let zones=iconLayout.split('|').map(x=>x.split(',').filter(Boolean));zones=zones.map(x=>x.filter(v=>v!==key));const target=zones[zone],at=before?target.indexOf(before):-1;if(at>=0)target.splice(at,0,key);else target.push(key);iconLayout=zones.map(x=>x.join(',')).join('|');drawIconLayout();send('set:icon_layout:'+iconLayout)}
+layoutEditor.querySelectorAll('.layout-drop').forEach((drop,i)=>{drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('drag-over')});drop.addEventListener('dragleave',()=>drop.classList.remove('drag-over'));drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('drag-over');if(e.target===drop)moveLayoutItem(e.dataTransfer.getData('text/plain'),i)})});
+document.getElementById('layoutEditToggle').addEventListener('click',()=>{const card=document.getElementById('iconLayoutCard');const editing=card.classList.toggle('editing');document.getElementById('layoutEditToggle').textContent=editing?'Готово':'Редактировать';send('set:icon_editing:'+(editing?'1':'0'));});
+const iconScaleInput=document.getElementById('iconScale');iconScaleInput.addEventListener('input',()=>{iconScale=Number(iconScaleInput.value);document.getElementById('iconScaleValue').textContent=iconScale+' px';send('set:icon_scale:'+iconScale)});
+document.getElementById('layoutReset').addEventListener('click',()=>{iconLayout=DEFAULT_ICON_LAYOUT;iconScale=30;drawIconLayout();iconScaleInput.value='30';document.getElementById('iconScaleValue').textContent='30 px';send('set:icon_layout:'+iconLayout);send('set:icon_scale:30')});drawIconLayout();
+
 send('settings-ready');
 </script>
+<style id="wist-polish">
+.tbar{border-bottom:0}
+.side{width:232px;border-right:0;padding:18px 12px;gap:2px}
+.nav{border-radius:10px;padding:10px 12px;transition:background .12s,color .12s}
+.nav:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+.nav.on{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--hi);font-weight:700}
+.nav.on::before{display:none}
+.nav.on svg{stroke:var(--accent)}
+.main{padding:28px 32px 48px}
+.section{max-width:720px;margin:0 auto}
+h2{font-size:22px;letter-spacing:.5px}
+.sub{margin-bottom:24px}
+.card{border-radius:16px;border-color:color-mix(in srgb,var(--line) 60%,transparent)}
+.row{padding:16px 18px;border-bottom-color:color-mix(in srgb,var(--line) 50%,transparent)}
+.opt{transition:background .12s}
+.seg{display:inline-flex;align-self:flex-start;gap:4px;padding:4px;border-radius:12px;background:var(--bg0)}
+.seg button{border-color:transparent;background:transparent;border-radius:9px;padding:7px 16px;transition:background .12s,color .12s}
+.seg button:hover{border-color:transparent;background:var(--s2)}
+.seg button.on{border-color:transparent;background:color-mix(in srgb,var(--accent) 28%,transparent);font-weight:700}
+.btn{border-radius:10px;padding:9px 16px;transition:background .12s,border-color .12s}
+input[type="text"]{height:40px;border-radius:10px}
+input[type="range"]{accent-color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+
+<script>(()=>{const a=document.getElementById('iconLayoutCard');if(!a)return;const send2=m=>window.ipc.postMessage(m);
+const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!==undefined)n.textContent=x;return n};
+const btn=(x,f)=>{const b=el('button','',x);b.onclick=f;return b};
+const card=el('div','card'),r=el('div','row'),g=el('div','seg');
+const on=btn('\u0412\u043a\u043b',()=>send2('set:autohide:1')),off=btn('\u0412\u044b\u043a\u043b',()=>send2('set:autohide:0'));
+g.append(on,off);r.append(el('div','t','\u0410\u0432\u0442\u043e\u0441\u043a\u0440\u044b\u0442\u0438\u0435 \u043f\u0430\u043d\u0435\u043b\u0435\u0439'),g);card.appendChild(r);
+const list=el('div'),add=el('div','row');let last='',known=null,ids=[];
+const mk=btn('\u0421\u043e\u0437\u0434\u0430\u0442\u044c \u043f\u0440\u0435\u0441\u0435\u0442',()=>{let n=1;const used=[...list.querySelectorAll('.t')].map(x=>x.textContent);while(used.includes('\u041f\u0440\u0435\u0441\u0435\u0442 '+n))n++;known=ids.slice();send2('set:preset_new:\u041f\u0440\u0435\u0441\u0435\u0442 '+n)});mk.className='btn';
+add.append(mk);a.before(card);const pc=el('div','card');pc.append(list,add);const sec=(document.getElementById('themes')||a).closest('.section'),ref=sec.querySelector('.group,.card');const pg=el('div','group','\u041f\u0440\u0435\u0441\u0435\u0442\u044b');pg.id='look-presets';ref.before(pg,pc);
+window.__wistFeat=s=>{on.classList.toggle('on',!!s.autohide);off.classList.toggle('on',!s.autohide);
+const ps=s.presets||[],key=JSON.stringify(ps);if(key===last)return;last=key;list.textContent='';add.style.display=ps.length>=5?'none':'';
+let fresh=null;ids=ps.map(p=>p.id);if(known){fresh=ids.find(i=>!known.includes(i));if(fresh)known=null}
+ps.forEach(p=>{const row=el('div','row'),name=el('div','t',p.name),box=el('div','seg');
+const use=btn(p.on?'\u041f\u0440\u0438\u043c\u0435\u043d\u0451\u043d':'\u041f\u0440\u0438\u043c\u0435\u043d\u0438\u0442\u044c',()=>send2('set:preset_load:'+p.id));if(p.on)use.className='on';
+const ren=btn('\u041f\u0435\u0440\u0435\u0438\u043c\u0435\u043d\u043e\u0432\u0430\u0442\u044c',()=>{const i=el('input');i.type='text';i.maxLength=24;i.value=p.name;name.replaceWith(i);i.focus();i.onkeydown=e=>{if(e.key==='Enter'&&i.value.trim()){last='';send2('set:preset_ren:'+p.id+':'+i.value.trim())}if(e.key==='Escape')i.replaceWith(name)}});
+const del=btn('\u0423\u0434\u0430\u043b\u0438\u0442\u044c',()=>send2('set:preset_del:'+p.id));ren.hidden=del.hidden=true;
+const dots=btn('\u22ee',()=>{ren.hidden=del.hidden=!ren.hidden});
+box.append(use,ren,del,dots);row.append(name,box);list.appendChild(row);
+if(p.id===fresh){const i=el('input');i.type='text';i.maxLength=24;i.value=p.name;name.replaceWith(i);i.focus();i.select();let done=false;const fin=save=>{if(done)return;done=true;const v=i.value.trim();if(save&&v&&v!==p.name){last='';send2('set:preset_ren:'+p.id+':'+v)}else i.replaceWith(name)};i.onkeydown=e=>{if(e.key==='Enter')fin(true);if(e.key==='Escape')fin(false)};i.onblur=()=>fin(true)}})};
+})();</script>
+<style id="wist-tidy">
+.group{color:var(--accent);font-size:11px;margin:30px 0 10px 4px}
+.section>.group:first-of-type,.section>h2+.sub+.group{margin-top:0}
+.section .card{margin-bottom:10px}
+.row:not(.col)>.seg{align-self:center;flex:none}
+.row input[type="text"]{max-width:240px}
+.preset-add{justify-content:flex-start;border-top:1px solid color-mix(in srgb,var(--line) 50%,transparent)}
+.preset-add:first-child,div:empty+.preset-add{border-top:0}
+</style>
+<script>(()=>{const look=document.getElementById('s-look');if(!look)return;
+const after=g=>{let n=g&&g.nextElementSibling;while(n&&!n.classList.contains('card'))n=n.nextElementSibling;return n};
+const move=(from,to)=>{if(from&&to&&from!==to){while(from.firstChild)to.appendChild(from.firstChild);from.remove()}};
+const colors=document.getElementById('look-colors');if(colors){const first=after(colors);let g=first&&first.nextElementSibling;if(g&&g.classList.contains('group')&&!g.id){const second=after(g);g.remove();move(second,first)}}
+const panels=document.getElementById('look-panels'),layout=document.getElementById('iconLayoutCard');if(panels&&layout){const first=after(panels),auto=layout.previousElementSibling;if(auto&&auto!==first&&auto.classList.contains('card'))move(auto,first)}
+look.querySelectorAll('.row').forEach(r=>{if(r.querySelector(':scope>button.btn')&&!r.querySelector('.t'))r.classList.add('preset-add')});})();</script>
+<script>(()=>{const a=document.getElementById('iconLayoutCard');if(!a)return;const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!==undefined)n.textContent=x;return n};
+const card=el('div','card'),row=el('div','row col'),seg=el('div','seg');seg.style.flexWrap='wrap';
+const list=[['','Wist'],['segoe','Segoe UI'],['inter','Inter'],['onest','Onest'],['jetbrains','JetBrains Mono'],['dotmatrix','DotMatrix']];
+const btns=list.map(([id,label])=>{const b=el('button','',label);b.dataset.v=id;b.onclick=()=>window.ipc.postMessage('set:font:'+id);seg.appendChild(b);return b});
+row.append(el('div','t','\u0428\u0440\u0438\u0444\u0442 \u0438\u043d\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0430'),seg);card.appendChild(row);a.before(card);
+const prev=window.__wistFeat;window.__wistFeat=s=>{prev&&prev(s);btns.forEach(b=>b.classList.toggle('on',b.dataset.v===(s.font||'')))};})();</script>
+<style id="wist-look-clean">
+#s-look{max-width:680px}
+#s-look .group{margin:32px 0 10px 4px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+#s-look .card{margin:0 0 8px;border-radius:14px;overflow:hidden}
+#s-look .row{min-height:56px;padding:14px 18px;gap:14px}
+#s-look .row.col{gap:12px}
+#s-look .t{font-size:13px}
+#s-look .d{font-size:12px;line-height:1.5;margin-top:3px}
+#s-look .seg{flex-wrap:wrap;max-width:100%}
+#s-look .seg button{min-width:76px}
+#s-look .seg button[hidden]{display:none}
+#lookSubnav button{border-radius:8px;transition:background .12s,color .12s}
+</style>
+<script>(()=>{const dot=document.querySelector('#s-look button[data-v="dotmatrix"]'),grad=document.getElementById('look-gradient');if(!dot||!grad)return;
+const card=dot.closest('.card'),title=document.createElement('div');title.className='group';title.id='look-font';title.textContent='\u0428\u0440\u0438\u0444\u0442';(document.getElementById('look-panels')||grad).before(title,card);})();</script>
+<script>(()=>{const nav=id=>document.querySelector('#lookSubnav button[data-look-target="'+id+'"]');
+const font=nav('look-font'),grad=nav('look-gradient');if(font&&grad)grad.after(font);
+// Start page options live inside the "Interface" section.
+const start=document.getElementById('look-start');start&&start.remove();const sb=nav('look-start');sb&&sb.remove();
+const panels=document.getElementById('look-panels');if(panels)panels.textContent='\u0418\u043d\u0442\u0435\u0440\u0444\u0435\u0439\u0441';const pb=nav('look-panels');if(pb)pb.textContent='\u0418\u043d\u0442\u0435\u0440\u0444\u0435\u0439\u0441';})();</script>

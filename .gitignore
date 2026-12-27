@@ -16,3 +16,7 @@
 *.bak-*
 *.before-*
 *.before-*.*
+
+# Local audit snapshots and UI captures
+/archive/
+*.pre_*

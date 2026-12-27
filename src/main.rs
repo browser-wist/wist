@@ -1,16 +1,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 use serde_json::json;
-use std::io::{Read, Write};
-use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
-use std::sync::{mpsc, OnceLock};
 use std::time::{Duration, Instant};
 #[cfg(windows)]
 use tao::platform::windows::{IconExtWindows, WindowBuilderExtWindows, WindowExtWindows};
 use tao::{
     event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy, EventLoopWindowTarget},
-    window::{Fullscreen, Theme, Window, WindowBuilder},
+    window::{Fullscreen, Window, WindowBuilder},
 };
 use wry::{
     dpi::{LogicalPosition, LogicalSize},
@@ -18,11 +15,35 @@ use wry::{
     PageLoadEvent, Rect, WebContext, WebView, WebViewBuilder,
 };
 
+mod overlay;
+use overlay::{
+    begin_close_overlay, clamp_overlay_h, create_overlay, hide_overlay, open_overlay, overlay_rect,
+    panel_metrics, Overlay,
+};
+mod settings;
+mod storage;
+use settings::{
+    load_settings, main_bg, overlay_bg, save_settings, set_look, settings_bg, start_html, theme_js,
+    themed, valid_hex, valid_icon_layout, wallpaper_path, wallpaper_server, win_theme, Settings,
+};
+
+mod url_utils;
+use url_utils::{is_start_url, is_web, to_url, HOME};
+mod tab;
+use tab::Tab;
+mod webview;
+mod progress;
+mod fonts;
+use webview::{new_tab, restore_tab};
+mod passwords;
 mod vault;
-use zeroize::Zeroize;
+use passwords::{pw_handle, pw_overlay_json, pw_push, Pw, PwHandleContext, PwWin};
+use storage::{
+    data_dir, data_file, downloads_dir, downloads_json, load, save, save_downloads, Download, Mark,
+};
 
 // Лог в %TEMP%\wist.log: при windows_subsystem = "windows" eprintln! никто не видит.
-fn log_line(msg: &str) {
+pub(crate) fn log_line(msg: &str) {
     if !cfg!(debug_assertions) && std::env::var_os("WIST_LOG").is_none() {
         return;
     }
@@ -45,19 +66,19 @@ fn log_line(msg: &str) {
         ),
     }
 }
+#[macro_export]
 macro_rules! elog {
-    ($($a:tt)*) => { log_line(&format!($($a)*)) };
+    ($($a:tt)*) => { $crate::log_line(&format!($($a)*)) };
 }
 
-const LEFT_W: f64 = 48.0;
-const RIGHT_W: f64 = 48.0;
-const TOP_H: f64 = 52.0;
+pub(crate) const LEFT_W: f64 = 48.0;
+pub(crate) const RIGHT_W: f64 = 48.0;
+pub(crate) const TOP_H: f64 = 52.0;
 const GAP: f64 = 0.0;
-const DEFAULT_HISTORY_LIMIT: usize = 500;
 const CLOSED_LIMIT: usize = 20;
 const DOWNLOAD_HISTORY_LIMIT: usize = 100;
-const HOME: &str = "wist:home";
-const TAB_HOTKEYS: &[&str] = &[
+
+pub(crate) const TAB_HOTKEYS: &[&str] = &[
     "reopen",
     "new",
     "close-active",
@@ -77,21 +98,15 @@ const PROBE_TIMEOUT: Duration = Duration::from_secs(15); // если стран�
 const HIST_SAVE_DELAY: Duration = Duration::from_millis(2000);
 // --- менеджер паролей ---
 const VAULT_IDLE: Duration = Duration::from_secs(5 * 60); // столько хранилище остаётся открытым без обращений
-const PW_W: f64 = 330.0;
+pub(crate) const PW_W: f64 = 330.0;
 // true, если на странице что-то играет (video/audio без паузы или mediaSession=playing)
 const MEDIA_PROBE_JS: &str = "(()=>{try{if([...document.querySelectorAll('video,audio')].some(m=>!m.paused&&!m.ended))return true;return !!(navigator.mediaSession&&navigator.mediaSession.playbackState==='playing')}catch(e){return false}})()";
 
-const DEFAULT_ACCENT: &str = "#d71921";
-const THEME_MARK: &str = "/*__THEME__*/";
+const UI: &str = include_str!("pages/ui.html");
+const SETTINGS: &str = include_str!("pages/settings.html");
+const DOWNLOADS: &str = include_str!("pages/downloads.html");
 
-const UI: &str = include_str!("ui.html");
-const START: &str = include_str!("start.html");
-const OVERLAY: &str = include_str!("overlay.html");
-const SETTINGS: &str = include_str!("settings.html");
-const PASSWORDS: &str = include_str!("passwords.html");
-const DOWNLOADS: &str = include_str!("downloads.html");
-
-enum Cmd {
+pub(crate) enum Cmd {
     Ui(String),
     Loaded(u32, String),
     Title(u32, String),
@@ -101,57 +116,38 @@ enum Cmd {
 }
 
 fn download_file_is_ready(path: &PathBuf) -> bool {
-    let Ok(meta) = std::fs::metadata(path) else { return false; };
-    if meta.len() == 0 { return false; }
-    if meta.modified().ok().and_then(|t| t.elapsed().ok()).is_none_or(|age| age < Duration::from_secs(5)) { return false; }
-    #[cfg(windows)] {
+    let Ok(meta) = std::fs::metadata(path) else {
+        return false;
+    };
+    if meta.len() == 0 {
+        return false;
+    }
+    if meta
+        .modified()
+        .ok()
+        .and_then(|t| t.elapsed().ok())
+        .is_none_or(|age| age < Duration::from_secs(5))
+    {
+        return false;
+    }
+    #[cfg(windows)]
+    {
         use std::os::windows::fs::OpenOptionsExt;
-        return std::fs::OpenOptions::new().read(true).share_mode(0).open(path).is_ok();
+        std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(path)
+            .is_ok()
     }
-    #[cfg(not(windows))] {
+    #[cfg(not(windows))]
+    {
         true
-    }
-}
-
-#[derive(Clone)]
-struct Download {
-    url: String,
-    path: PathBuf,
-    status: String,
-}
-
-struct Tab {
-    id: u32,
-    view: Option<WebView>, // None = вкладка выгружена (остались только url/title/zoom)
-    url: String,
-    title: String,
-    zoom: f64,
-    last_active: Instant,   // когда вкладку в последний раз видели активной
-    probe: Option<Instant>, // идёт проверка «играет ли звук/видео»
-    restoring: bool,        // только что подняли из выгрузки: не писать в историю повторно
-}
-
-impl Tab {
-    fn eval(&self, js: &str) {
-        if let Some(v) = &self.view {
-            let _ = v.evaluate_script(js);
-        }
-    }
-    fn load_url(&self, url: &str) {
-        if let Some(v) = &self.view {
-            let _ = v.load_url(url);
-        }
-    }
-    fn load_html(&self, html: &str) {
-        if let Some(v) = &self.view {
-            let _ = v.load_html(html);
-        }
     }
 }
 
 // ---------- мини-приложения (Spotify, Яндекс Музыка) ----------
 const MINI_H: f64 = 620.0;
-const MU_W: f64 = 280.0;
+pub(crate) const MU_W: f64 = 280.0;
 
 struct MiniDef {
     id: &'static str,
@@ -180,87 +176,7 @@ const MINIS: &[MiniDef] = &[
 
 // Скрипт, который живёт внутри страницы мини-приложения: читает трек из Media Session,
 // перехватывает её обработчики (play/pause/next/prev) и умеет менять громкость.
-const MINI_JS: &str = r##"(()=>{
-if(window.top!==window||window.__wist)return;
-const ms=navigator.mediaSession,H={};
-const P=window.MediaSession&&MediaSession.prototype;
-if(P&&P.setActionHandler){const o=P.setActionHandler;P.setActionHandler=function(a,h){if(h)H[a]=h;else delete H[a];return o.call(this,a,h)}}
-let vol=null;
-const T=new Set(),R=new Set(),G=new Map();
-// все элементы, которые хоть раз играли: Spotify держит <audio> вне DOM, querySelectorAll его не видит
-const media=()=>[...new Set([...T,...document.querySelectorAll('audio,video')])];
-const elVol=()=>vol===null?null:(R.size>0?1:vol);
-const gainVal=()=>vol===null?1:((R.size>0||media().length===0)?vol:1);
-const applyGain=()=>{for(const g of G.values())try{g.gain.value=gainVal()}catch(e){}};
-const hook=m=>{
- if(T.has(m))return;
- T.add(m);if(T.size>40)T.delete(T.values().next().value);
- // События медиа обновляют состояние сразу; таймер остаётся только страховкой для Media Session.
- ['play','pause','ended','loadedmetadata','emptied'].forEach(ev=>m.addEventListener(ev,()=>setTimeout(tick,0),{passive:true}));
- // сайт сам дёргает громкость (свой ползунок) — возвращаем нашу сразу, не ждём таймер
- m.addEventListener('volumechange',()=>{const v=elVol();if(v!==null&&Math.abs(m.volume-v)>.005)try{m.volume=v}catch(e){}});
- const v=elVol();if(v!==null)try{m.volume=v}catch(e){}
-};
-if(window.HTMLMediaElement){const op=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){hook(this);return op.apply(this,arguments)}}
-// плееры на Web Audio: всё, что идёт в destination, пропускаем через наш общий регулятор
-const AC=window.AudioContext||window.webkitAudioContext;
-if(AC&&AC.prototype.createMediaElementSource){const oms=AC.prototype.createMediaElementSource;AC.prototype.createMediaElementSource=function(el){R.add(el);hook(el);return oms.call(this,el)}}
-if(window.AudioNode&&window.AudioDestinationNode){
- const oc=AudioNode.prototype.connect;
- AudioNode.prototype.connect=function(d){
-  if(d instanceof AudioDestinationNode&&!this.__wm){
-   let g=G.get(d.context);
-   if(!g){g=d.context.createGain();g.__wm=1;oc.call(g,d);G.set(d.context,g);applyGain()}
-   const a=[...arguments];a[0]=g;oc.apply(this,a);return d}
-  return oc.apply(this,arguments)};
-}
-const $=s=>document.querySelector(s);
-const tx=e=>e?(e.textContent||'').trim():'';
-const SEL={
- play:['[data-testid="control-button-playpause"]','.player-controls__btn_play'],
- next:['[data-testid="control-button-skip-forward"]','.player-controls__btn_next'],
- prev:['[data-testid="control-button-skip-back"]','.player-controls__btn_prev']};
-const RX={play:/^(play|pause|воспроизвести|пауза|играть)/i,next:/(next|след|вперёд|вперед)/i,prev:/(prev|назад|предыд)/i};
-const click=k=>{
- for(const s of SEL[k]||[]){const b=$(s);if(b){b.click();return true}}
- for(const b of document.querySelectorAll('button,[role=button]')){
-  const l=b.getAttribute('aria-label')||b.title||'';
-  if(l&&RX[k].test(l)){b.click();return true}}
- return false};
-const playing=()=>(ms&&ms.playbackState==='playing')||media().some(m=>!m.paused&&!m.ended&&m.readyState>2);
-const info=()=>{
- const m=ms&&ms.metadata;
- if(m&&m.title)return{t:m.title,a:m.artist||''};
- const t=tx($('[data-testid="context-item-info-title"]'));
- if(t)return{t,a:tx($('[data-testid="context-item-info-artist"]'))};
- return{t:'',a:''}};
-let last='';
-const tick=()=>{
- if(vol!==null){const ev=elVol();for(const m of media())if(Math.abs(m.volume-ev)>.005)try{m.volume=ev}catch(e){}applyGain()}
- const i=info(),s=JSON.stringify({p:playing(),t:i.t,a:i.a,vs:vol!==null});
- if(s!==last){last=s;window.ipc&&window.ipc.postMessage('mini-state:'+s)}};
-const act=a=>{if(H[a]){try{H[a]({action:a});return true}catch(e){}}return false};
-window.__wist={
- vol(v){vol=Math.max(0,Math.min(1,+v||0));tick()},
- cmd(k){
-  if(k==='toggle'){
-   // пауза/играть каскадом: обработчик сайта -> кнопка на странице -> сам элемент; дальше — только если состояние не сменилось
-   const was=playing();
-   const direct=()=>{const l=media();if(was)l.forEach(m=>{if(!m.paused)m.pause()});else{const m=l.find(x=>x.paused&&x.currentSrc)||l[0];if(m)m.play().catch(()=>{})}};
-   const steps=[()=>act(was?'pause':'play'),()=>click('play'),direct];
-   let i=0;
-   const run=()=>{
-    if(i>=steps.length)return;
-    if(steps[i++]()===false){run();return}
-    setTimeout(()=>{if(playing()===was)run();else tick()},500)};
-   run();
-  }else{
-   const a=k==='next'?'nexttrack':'previoustrack';
-   if(!act(a))click(k);
-   setTimeout(tick,150)}}};
-setInterval(tick,5000);
-addEventListener('keydown',e=>{if(e.key==='Escape'&&window.ipc)window.ipc.postMessage('mini-hide')},true);
-})();"##;
+const MINI_JS: &str = include_str!("scripts/mini-app.js");
 
 #[derive(Default, Clone, PartialEq)]
 struct MiniState {
@@ -282,561 +198,33 @@ struct Mini {
     visible: bool,
 }
 
-fn is_start_url(url: &str) -> bool {
-    url == HOME || url.starts_with("about:") || url.is_empty()
-}
-
 fn earlier(a: Option<Instant>, b: Instant) -> Option<Instant> {
     Some(a.map_or(b, |x| x.min(b)))
 }
 
-#[derive(Clone)]
-struct Mark {
-    url: String,
-    title: String,
-}
-
 // ---------- настройки ----------
-struct Settings {
-    search: String, // google | ddg | brave
-    history_limit: usize,
-    theme: String,    // dark | light
-    accent: String,   // #rrggbb
-    ui_color: String, // "" = стандартный, иначе #rrggbb: оттенок фона панелей и окон
-    grad_on: bool,    // градиентный фон интерфейса
-    grad_a: String,
-    grad_b: String,
-    grad_angle: u16,   // 0..=360
-    grad_str: u8,      // 10..=100: насколько цвета градиента перекрывают базовый фон
-    tab_idle: u32,     // минут без открытия до выгрузки вкладки; 0 = никогда
-    mem_saver: bool,   // экономный режим движка (флаги WebView2, нужен перезапуск)
-    music_vol: u8,     // громкость мини-плеера, 0..=100
-    tabs_pos: String,  // left | top
-    marks_pos: String, // right | top
-    show_logo: bool,
-    show_clock: bool,
-    show_date: bool,
-    show_search: bool,
-    wallpaper: String, // filename inside %APPDATA%\\Wist\\wallpapers
-    data_dir: String,  // только для показа в настройках, на диск не пишется
+struct ThemeContext<'a> {
+    settings: &'a Settings,
+    window: &'a Window,
+    ui: &'a WebView,
+    overlay: Option<&'a Overlay>,
+    settings_win: Option<&'a SettingsWin>,
+    pw_win: Option<&'a PwWin>,
+    downloads_win: Option<&'a DownloadsWin>,
+    tabs: &'a [Tab],
 }
 
-fn load_settings() -> Settings {
-    let mut s = Settings {
-        search: "google".into(),
-        history_limit: DEFAULT_HISTORY_LIMIT,
-        theme: "dark".into(),
-        accent: DEFAULT_ACCENT.into(),
-        ui_color: String::new(),
-        grad_on: false,
-        grad_a: "#2563eb".into(),
-        grad_b: "#9333ea".into(),
-        grad_angle: 135,
-        grad_str: 55,
-        tab_idle: 5,
-        mem_saver: false,
-        music_vol: 70,
-        tabs_pos: "left".into(),
-        marks_pos: "right".into(),
-        show_logo: true,
-        show_clock: true,
-        show_date: true,
-        show_search: true,
-        wallpaper: String::new(),
-        data_dir: data_dir()
-            .map(|d| d.display().to_string())
-            .unwrap_or_default(),
-    };
-    // settings.txt в том же формате "ключ\tзначение", что и закладки
-    for m in load("settings.txt") {
-        match m.url.as_str() {
-            "search" if ["google", "ddg", "brave"].contains(&m.title.as_str()) => {
-                s.search = m.title
-            }
-            "search" => s.search = "google".into(),
-            "history_limit" => {
-                if let Ok(n) = m.title.parse::<usize>() {
-                    s.history_limit = n.clamp(1, 10_000);
-                }
-            }
-            "theme" if m.title == "dark" || m.title == "light" => s.theme = m.title,
-            "accent" if valid_hex(&m.title) => s.accent = m.title.to_lowercase(),
-            "ui_color" if m.title.is_empty() || valid_hex(&m.title) => {
-                s.ui_color = m.title.to_lowercase()
-            }
-            "tab_idle" => {
-                if let Ok(n) = m.title.parse::<u32>() {
-                    s.tab_idle = n.min(240);
-                }
-            }
-            "mem_saver" => s.mem_saver = m.title == "1",
-            "tabs_pos" if m.title == "left" || m.title == "top" => s.tabs_pos = m.title,
-            "marks_pos" if m.title == "right" || m.title == "top" => s.marks_pos = m.title,
-            "show_logo" => s.show_logo = m.title != "0",
-            "show_clock" => s.show_clock = m.title != "0",
-            "show_date" => s.show_date = m.title != "0",
-            "show_search" => s.show_search = m.title != "0",
-            "wallpaper" => s.wallpaper = m.title,
-            "music_vol" => {
-                if let Ok(n) = m.title.parse::<u8>() {
-                    s.music_vol = n.min(100);
-                }
-            }
-            "grad_on" => s.grad_on = m.title == "1",
-            "grad_a" if valid_hex(&m.title) => s.grad_a = m.title.to_lowercase(),
-            "grad_b" if valid_hex(&m.title) => s.grad_b = m.title.to_lowercase(),
-            "grad_angle" => {
-                if let Ok(n) = m.title.parse::<u16>() {
-                    s.grad_angle = n.min(360);
-                }
-            }
-            "grad_str" => {
-                if let Ok(n) = m.title.parse::<u8>() {
-                    s.grad_str = n.clamp(10, 100);
-                }
-            }
-            _ => {}
-        }
-    }
-    s
-}
-
-fn save_settings(s: &Settings) {
-    let kv = |k: &str, v: String| Mark {
-        url: k.into(),
-        title: v,
-    };
-    save(
-        "settings.txt",
-        &[
-            kv("search", s.search.clone()),
-            kv("history_limit", s.history_limit.to_string()),
-            kv("theme", s.theme.clone()),
-            kv("accent", s.accent.clone()),
-            kv("ui_color", s.ui_color.clone()),
-            kv("tab_idle", s.tab_idle.to_string()),
-            kv("mem_saver", if s.mem_saver { "1" } else { "0" }.to_string()),
-            kv("music_vol", s.music_vol.to_string()),
-            kv("tabs_pos", s.tabs_pos.clone()),
-            kv("marks_pos", s.marks_pos.clone()),
-            kv("show_logo", if s.show_logo { "1" } else { "0" }.to_string()),
-            kv(
-                "show_clock",
-                if s.show_clock { "1" } else { "0" }.to_string(),
-            ),
-            kv("show_date", if s.show_date { "1" } else { "0" }.to_string()),
-            kv(
-                "show_search",
-                if s.show_search { "1" } else { "0" }.to_string(),
-            ),
-            kv("wallpaper", s.wallpaper.clone()),
-            kv("grad_on", if s.grad_on { "1" } else { "0" }.to_string()),
-            kv("grad_a", s.grad_a.clone()),
-            kv("grad_b", s.grad_b.clone()),
-            kv("grad_angle", s.grad_angle.to_string()),
-            kv("grad_str", s.grad_str.to_string()),
-        ],
-    );
-}
-
-// ---------- тема и акцентный цвет ----------
-const DARK_VARS: &str = "--bg:#0a0a0a;--bg0:#050505;--panel:#090909;--card:#101010;--s1:#0e0e0e;--s2:#151515;--s3:#1f1f1f;\
---ln3:#1a1a1a;--line:#242424;--bd:#303030;--bd2:#3a3a3a;--lo:#666;--muted:#777;--mid:#999;--tx:#ddd;--hi:#f4f4f4;--text:#f4f4f4;\
---logo:#fff;--gap:#000;--dg-bg:#2a0b0e;--dg-bd:#7a1d22;--dg-tx:#ff7b82;--ok-bd:#2d5a36;--ok-tx:#e8f5eb;\
---track:rgba(255,255,255,.12);--scrim:rgba(5,5,5,.45);";
-const LIGHT_VARS: &str = "--bg:#f2f2f5;--bg0:#ffffff;--panel:#f7f7f9;--card:#ffffff;--s1:#ffffff;--s2:#efeff3;--s3:#e4e4ea;\
---ln3:#ececf0;--line:#dcdce2;--bd:#cfcfd7;--bd2:#bcbcc6;--lo:#8a8a96;--muted:#70707c;--mid:#5a5a66;--tx:#2c2c34;--hi:#0f0f14;--text:#15151a;\
---logo:#111114;--gap:#e6e6eb;--dg-bg:#fdeaea;--dg-bd:#e3a3a7;--dg-tx:#c0262d;--ok-bd:#86c595;--ok-tx:#1d6b34;\
---track:rgba(0,0,0,.12);--scrim:rgba(240,240,244,.55);";
-
-fn valid_hex(s: &str) -> bool {
-    s.len() == 7 && s.starts_with('#') && s[1..].chars().all(|c| c.is_ascii_hexdigit())
-}
-
-fn rgb_of(hex: &str) -> (u8, u8, u8) {
-    let p = |i: usize| u8::from_str_radix(&hex[i..i + 2], 16).unwrap_or(0);
-    (p(1), p(3), p(5))
-}
-
-// цвет текста поверх акцента: белый или почти чёрный — что контрастнее
-fn on_accent(hex: &str) -> &'static str {
-    let f = |c: u8| {
-        let x = c as f64 / 255.0;
-        if x <= 0.03928 {
-            x / 12.92
-        } else {
-            ((x + 0.055) / 1.055).powf(2.4)
-        }
-    };
-    let (r, g, b) = rgb_of(hex);
-    let l = 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
-    let on_white = 1.05 / (l + 0.05);
-    let on_black = (l + 0.05) / 0.0515;
-    if on_black > on_white {
-        "#050505"
-    } else {
-        "#ffffff"
-    }
-}
-
-fn is_light(s: &Settings) -> bool {
-    s.theme == "light"
-}
-
-// Насколько (в %) цвет интерфейса подмешивается в каждую поверхность базовой темы
-const SURFACE_TINT: &[(&str, u8)] = &[
-    ("gap", 12),
-    ("bg0", 12),
-    ("bg", 14),
-    ("panel", 14),
-    ("card", 16),
-    ("s1", 16),
-    ("s2", 21),
-    ("s3", 27),
-    ("ln3", 18),
-    ("line", 24),
-    ("bd", 30),
-    ("bd2", 34),
-];
-
-fn var_val(vars: &str, key: &str) -> Option<String> {
-    let pat = format!("--{key}:");
-    let i = vars.find(&pat)?;
-    let rest = &vars[i + pat.len()..];
-    let end = rest.find(';')?;
-    Some(rest[..end].to_string())
-}
-
-// Принимает настройки "внешнего вида" кроме темы/акцента. true — ключ распознан и применён.
-fn set_look(s: &mut Settings, key: &str, val: &str) -> bool {
-    match key {
-        "ui_color" if val.is_empty() || valid_hex(val) => s.ui_color = val.to_lowercase(),
-        "grad_on" if val == "0" || val == "1" => s.grad_on = val == "1",
-        "grad_a" if valid_hex(val) => s.grad_a = val.to_lowercase(),
-        "grad_b" if valid_hex(val) => s.grad_b = val.to_lowercase(),
-        "grad_angle" => match val.parse::<u16>() {
-            Ok(n) => s.grad_angle = n.min(360),
-            Err(_) => return false,
-        },
-        "grad_str" => match val.parse::<u8>() {
-            Ok(n) => s.grad_str = n.clamp(10, 100),
-            Err(_) => return false,
-        },
-        // готовый градиент одним сообщением: "#цвет1,#цвет2,угол"
-        "grad" => {
-            let p: Vec<&str> = val.split(',').collect();
-            if p.len() != 3 || !valid_hex(p[0]) || !valid_hex(p[1]) {
-                return false;
-            }
-            let Ok(angle) = p[2].parse::<u16>() else {
-                return false;
-            };
-            s.grad_a = p[0].to_lowercase();
-            s.grad_b = p[1].to_lowercase();
-            s.grad_angle = angle.min(360);
-            s.grad_on = true;
-        }
-        _ => return false,
-    }
-    true
-}
-
-// CSS-переменные цвета интерфейса и градиента (идут после базовой палитры темы)
-fn look_css(s: &Settings, vars: &str) -> String {
-    let mut out = String::new();
-    if valid_hex(&s.ui_color) {
-        out.push_str(&format!("--ui:{};", s.ui_color));
-        for (key, pct) in SURFACE_TINT {
-            if let Some(base) = var_val(vars, key) {
-                out.push_str(&format!(
-                    "--{key}:color-mix(in srgb,var(--ui) {pct}%,{base});"
-                ));
-            }
-        }
-    }
-    if s.grad_on && valid_hex(&s.grad_a) && valid_hex(&s.grad_b) {
-        // --ui-bg — сам фон; --rail — полупрозрачные панели, чтобы градиент просвечивал
-        out.push_str(&format!(
-            "--ui-bg:linear-gradient({}deg,color-mix(in srgb,{} {st}%,var(--gap)),color-mix(in srgb,{} {st}%,var(--gap)));\
---rail:color-mix(in srgb,var(--panel) 55%,transparent);",
-            s.grad_angle, s.grad_a, s.grad_b, st = s.grad_str
-        ));
-    }
-    out
-}
-
-fn theme_css(s: &Settings) -> String {
-    let accent = if valid_hex(&s.accent) {
-        s.accent.as_str()
-    } else {
-        DEFAULT_ACCENT
-    };
-    let vars = if is_light(s) { LIGHT_VARS } else { DARK_VARS };
-    format!(
-        ":root{{color-scheme:{};{}{}--accent:{};--on-accent:{};\
---ac-bg:color-mix(in srgb,var(--accent) 14%,var(--bg0));\
---ac-bd:color-mix(in srgb,var(--accent) 42%,var(--bg0));}}",
-        if is_light(s) { "light" } else { "dark" },
-        vars,
-        look_css(s, vars),
-        accent,
-        on_accent(accent),
-    )
-}
-
-fn themed(html: &str, s: &Settings) -> String {
-    html.replace(THEME_MARK, &theme_css(s)).replace("__WIST_VERSION__", env!("CARGO_PKG_VERSION"))
-}
-
-fn wallpaper_path(s: &Settings) -> Option<PathBuf> {
-    if s.wallpaper.is_empty() {
-        return None;
-    }
-    data_dir().map(|d| d.join("wallpapers").join(&s.wallpaper))
-}
-
-static WALLPAPER_SERVER: OnceLock<Option<(String, mpsc::Sender<Option<PathBuf>>)>> =
-    OnceLock::new();
-
-fn serve_wallpaper(mut stream: TcpStream, file: Option<&std::path::Path>) {
-    let mut req = [0u8; 2048];
-    let n = stream.read(&mut req).unwrap_or(0);
-    let request = String::from_utf8_lossy(&req[..n]);
-    let Some(file) = file else {
-        let _ = stream
-            .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-        return;
-    };
-    let Ok(bytes) = std::fs::read(file) else {
-        let _ = stream
-            .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
-        return;
-    };
-    if bytes.is_empty() {
-        let _ = stream.write_all(
-            b"HTTP/1.1 204 No Content\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
-        );
-        return;
-    }
-    let mime = match file
-        .extension()
-        .and_then(|x| x.to_str())
-        .unwrap_or("")
-        .to_ascii_lowercase()
-        .as_str()
-    {
-        "gif" => "image/gif",
-        "png" => "image/png",
-        "jpg" | "jpeg" => "image/jpeg",
-        "webp" => "image/webp",
-        "webm" => "video/webm",
-        _ => "video/mp4",
-    };
-    let range = request.lines().find_map(|line| {
-        let value = line
-            .strip_prefix("Range: bytes=")
-            .or_else(|| line.strip_prefix("range: bytes="))?;
-        let (a, b) = value.trim().split_once('-')?;
-        let start = a.parse::<usize>().ok()?;
-        let end = if b.is_empty() {
-            bytes.len() - 1
-        } else {
-            b.parse::<usize>().ok()?
-        };
-        Some((
-            start.min(bytes.len() - 1),
-            end.min(bytes.len() - 1).max(start.min(bytes.len() - 1)),
-        ))
-    });
-    let (start, end, status) = range.map_or((0, bytes.len() - 1, "200 OK"), |(a, b)| {
-        (a, b, "206 Partial Content")
-    });
-    let body = &bytes[start..=end];
-    let mut head = format!(
-        "HTTP/1.1 {status}\r\nContent-Type: {mime}\r\nContent-Length: {}\r\nAccept-Ranges: bytes\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-store\r\nConnection: close\r\n",
-        body.len()
-    );
-    if status == "206 Partial Content" {
-        head.push_str(&format!(
-            "Content-Range: bytes {start}-{end}/{}\r\n",
-            bytes.len()
-        ));
-    }
-    head.push_str("\r\n");
-    let _ = stream.write_all(head.as_bytes());
-    let _ = stream.write_all(body);
-}
-fn wallpaper_server(path: Option<PathBuf>) -> Option<String> {
-    let (url, tx) = WALLPAPER_SERVER
-        .get_or_init(|| {
-            let listener = TcpListener::bind("127.0.0.1:0").ok()?;
-            listener.set_nonblocking(true).ok()?;
-            let port = listener.local_addr().ok()?.port();
-            let (tx, rx) = mpsc::channel::<Option<PathBuf>>();
-            std::thread::spawn(move || {
-                let mut current: Option<PathBuf> = None;
-                loop {
-                    while let Ok(next) = rx.try_recv() {
-                        current = next;
-                    }
-                    match listener.accept() {
-                        Ok((stream, _)) => serve_wallpaper(stream, current.as_deref()),
-                        Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                            std::thread::sleep(Duration::from_millis(40))
-                        }
-                        Err(_) => std::thread::sleep(Duration::from_millis(100)),
-                    }
-                }
-            });
-            Some((format!("http://127.0.0.1:{port}/wallpaper"), tx))
-        })
-        .as_ref()?;
-    let _ = tx.send(path);
-    Some(url.clone())
-}
-
-fn wallpaper_markup(s: &Settings) -> (String, bool) {
-    let Some(path) = wallpaper_path(s).filter(|p| p.is_file()) else {
-        let _ = wallpaper_server(None);
-        return (String::new(), false);
-    };
-    let Some(url) = wallpaper_server(Some(path.clone())) else {
-        return (String::new(), false);
-    };
-    let ext = path
-        .extension()
-        .and_then(|x| x.to_str())
-        .unwrap_or("")
-        .to_ascii_lowercase();
-    let markup = if ["gif", "png", "jpg", "jpeg", "webp"].contains(&ext.as_str()) {
-        format!("<img src=\"{url}\" alt=\"\">")
-    } else {
-        let mime = if ext == "webm" {
-            "video/webm"
-        } else {
-            "video/mp4"
-        };
-        format!(
-            "<video autoplay muted loop playsinline><source src=\"{url}\" type=\"{mime}\"></video>"
-        )
-    };
-    (markup, true)
-}
-fn theme_js(s: &Settings) -> String {
-    let css = serde_json::to_string(&theme_css(s)).unwrap_or_else(|_| "\"\"".into());
-    format!(
-        "(()=>{{let e=document.getElementById('wist-theme');if(!e){{e=document.createElement('style');e.id='wist-theme';document.head.appendChild(e)}}e.textContent={css};let b=document.body;if(b){{b.classList.toggle('no-logo',!{});b.classList.toggle('no-clock',!{});b.classList.toggle('no-date',!{});b.classList.toggle('no-search',!{});b.classList.toggle('empty-start',!({}||{}||{}||{}));}}}})()",
-        s.show_logo, s.show_clock, s.show_date, s.show_search,
-        s.show_logo, s.show_clock, s.show_date, s.show_search
-    )
-}
-fn mix_rgb(a: (u8, u8, u8), b: (u8, u8, u8), share_a: f64) -> (u8, u8, u8) {
-    let f = |x: u8, y: u8| (x as f64 * share_a + y as f64 * (1.0 - share_a)).round() as u8;
-    (f(a.0, b.0), f(a.1, b.1), f(a.2, b.2))
-}
-
-// Подложка окна под цвет интерфейса (чтобы при ресайзе и первой отрисовке не мелькал чужой цвет)
-fn tinted_bg(s: &Settings, neutral: (u8, u8, u8), pct: f64, use_grad: bool) -> (u8, u8, u8, u8) {
-    let (c, share) = if use_grad && s.grad_on && valid_hex(&s.grad_a) && valid_hex(&s.grad_b) {
-        (
-            mix_rgb(rgb_of(&s.grad_a), rgb_of(&s.grad_b), 0.5),
-            s.grad_str as f64 / 100.0,
-        )
-    } else if valid_hex(&s.ui_color) {
-        (rgb_of(&s.ui_color), pct)
-    } else {
-        return (neutral.0, neutral.1, neutral.2, 255);
-    };
-    let m = mix_rgb(c, neutral, share);
-    (m.0, m.1, m.2, 255)
-}
-
-fn main_bg(s: &Settings) -> (u8, u8, u8, u8) {
-    tinted_bg(
-        s,
-        if is_light(s) {
-            (230, 230, 235)
-        } else {
-            (0, 0, 0)
-        },
-        0.12,
-        true,
-    )
-}
-fn overlay_bg(s: &Settings) -> (u8, u8, u8, u8) {
-    tinted_bg(
-        s,
-        if is_light(s) {
-            (255, 255, 255)
-        } else {
-            (14, 14, 14)
-        },
-        0.16,
-        false,
-    )
-}
-fn settings_bg(s: &Settings) -> (u8, u8, u8, u8) {
-    tinted_bg(
-        s,
-        if is_light(s) {
-            (242, 242, 245)
-        } else {
-            (10, 10, 10)
-        },
-        0.14,
-        true,
-    )
-}
-fn win_theme(s: &Settings) -> Theme {
-    if is_light(s) {
-        Theme::Light
-    } else {
-        Theme::Dark
-    }
-}
-
-fn start_html(s: &Settings) -> String {
-    let base = match s.search.as_str() {
-        "ddg" => "https://duckduckgo.com/?q=",
-        "brave" => "https://search.brave.com/search?q=",
-        _ => "https://www.google.com/search?q=",
-    };
-    let (wallpaper_markup, has_wallpaper) = wallpaper_markup(s);
-    let mut classes = Vec::new();
-    if !s.show_logo {
-        classes.push("no-logo");
-    }
-    if !s.show_clock {
-        classes.push("no-clock");
-    }
-    if !s.show_date {
-        classes.push("no-date");
-    }
-    if !s.show_search {
-        classes.push("no-search");
-    }
-    if has_wallpaper {
-        classes.push("has-wallpaper");
-    }
-    if !s.show_logo && !s.show_clock && !s.show_date && !s.show_search {
-        classes.push("empty-start");
-    }
-    themed(START, s)
-        .replace("<body>", &format!("<body class=\"{}\">", classes.join(" ")))
-        .replace("__WALLPAPER__", &wallpaper_markup)
-        .replace("__SEARCH_BASE__", base)
-}
-// Применяет тему на лету ко всем живым окнам и стартовым страницам
-fn apply_theme(
-    s: &Settings,
-    window: &Window,
-    ui: &WebView,
-    overlay: Option<&Overlay>,
-    settings_win: Option<&SettingsWin>,
-    pw_win: Option<&PwWin>,
-    downloads_win: Option<&DownloadsWin>,
-    tabs: &[Tab],
-) {
+fn apply_theme(context: ThemeContext<'_>) {
+    let ThemeContext {
+        settings: s,
+        window,
+        ui,
+        overlay,
+        settings_win,
+        pw_win,
+        downloads_win,
+        tabs,
+    } = context;
     let js = theme_js(s);
     window.set_theme(Some(win_theme(s)));
     window.set_background_color(Some(main_bg(s)));
@@ -872,15 +260,6 @@ fn apply_theme(
     }
 }
 
-fn file_name_from_url(url: &str) -> String {
-    url.split('/')
-        .next_back()
-        .and_then(|s| s.split('?').next())
-        .filter(|s| !s.is_empty())
-        .unwrap_or("download.bin")
-        .to_string()
-}
-
 struct Layout {
     page: Rect,
 }
@@ -889,149 +268,23 @@ struct Layout {
 // на кнопку меню/закладок/журнала (до клика успевает подняться), создаётся после вкладок
 // (значит рисуется поверх них), а после OVERLAY_IDLE простоя уничтожается.
 // Новая/восстановленная вкладка тоже просто сбрасывает его (None): иначе он остался бы под ней.
-struct Overlay {
-    kind: &'static str, // "" (простаивает, скрыт) | "history" | "bookmarks" | "bookmark"
-    id: u32,            // номер открытия: отсекает устаревшие таймеры закрытия
-    closing: bool,      // идёт анимация закрытия
-    shown: bool,        // показан ли (показываем только после готовой вёрстки)
-    view: WebView,
-    h: f64,
-    last_used: Instant, // последнее «касание»: наведение, открытие или закрытие
-}
-
-// Мгновенно прячет оверлей (без анимации), webview остаётся жить
-fn hide_overlay(o: &mut Option<Overlay>) {
-    if let Some(o) = o.as_mut() {
-        o.last_used = Instant::now();
-        if !o.kind.is_empty() || o.shown {
-            o.kind = "";
-            o.closing = false;
-            o.shown = false;
-            let _ = o.view.set_visible(false);
+fn close_music_overlay_if_idle(
+    minis: &[Mini],
+    overlay: &mut Option<Overlay>,
+    music_out_at: &mut Option<Instant>,
+    proxy: &EventLoopProxy<Cmd>,
+) {
+    if minis.iter().any(|mini| mini.win.is_some() && !mini.st.title.is_empty()) {
+        return;
+    }
+    *music_out_at = None;
+    if let Some(current) = overlay.as_mut() {
+        if current.kind == "music" && !current.closing {
+            begin_close_overlay(current, proxy);
         }
     }
 }
 
-// Запускает плавное закрытие: страница оверлея гасит себя, а через ~150 мс окно прячется
-fn begin_close_overlay(o: &mut Overlay, proxy: &EventLoopProxy<Cmd>) {
-    if o.closing {
-        return;
-    }
-    o.closing = true;
-    let _ = o.view.evaluate_script("document.body.classList.add('out')");
-    let p = proxy.clone();
-    let id = o.id;
-    std::thread::spawn(move || {
-        std::thread::sleep(std::time::Duration::from_millis(150));
-        let _ = p.send_event(Cmd::Ui(format!("overlay-drop:{id}")));
-    });
-}
-
-const HIST_W: f64 = 340.0;
-const BM_W: f64 = 300.0;
-const BK_W: f64 = 330.0;
-
-fn panel_metrics(s: &Settings) -> (f64, f64, f64) {
-    let left_w = if s.tabs_pos == "left" { LEFT_W } else { 0.0 };
-    let right_w = if s.marks_pos == "right" { RIGHT_W } else { 0.0 };
-    let top_h = TOP_H
-        + if s.tabs_pos == "top" { 32.0 } else { 0.0 }
-        + if s.marks_pos == "top" { 32.0 } else { 0.0 };
-    (left_w, right_w, top_h)
-}
-
-fn clamp_overlay_h(window: &Window, kind: &str, h: f64, s: &Settings) -> f64 {
-    let wh = window.inner_size().height as f64 / window.scale_factor();
-    let (_, _, top_h) = panel_metrics(s);
-    let max: f64 = if kind == "history" { 420.0 } else { 600.0 };
-    let max = max.min(wh - top_h - 20.0).max(40.0);
-    h.clamp(40.0, max)
-}
-
-fn overlay_rect(window: &Window, kind: &str, h: f64, s: &Settings) -> Rect {
-    let sz = window.inner_size();
-    let k = window.scale_factor();
-    let (w, wh) = (sz.width as f64 / k, sz.height as f64 / k);
-    let (left_w, right_w, top_h) = panel_metrics(s);
-    let (x, y, ow) = if kind == "history" {
-        (left_w + 8.0, wh - 14.0 - h, HIST_W)
-    } else {
-        let mw = match kind {
-            "bookmark" => BK_W,
-            "music" => MU_W,
-            "pw" => PW_W,
-            _ => BM_W,
-        };
-        (w - right_w - 8.0 - mw, top_h + 6.0, mw)
-    };
-    Rect {
-        position: LogicalPosition::new(x.max(0.0), y.max(0.0)).into(),
-        size: LogicalSize::new(ow, h).into(),
-    }
-}
-fn create_overlay(
-    window: &Window,
-    proxy: &EventLoopProxy<Cmd>,
-    s: &Settings,
-    ctx: &mut WebContext,
-) -> Overlay {
-    let p = proxy.clone();
-    let h = 480.0;
-    let view = WebViewBuilder::with_web_context(ctx)
-        .with_bounds(overlay_rect(window, "bookmarks", h, s))
-        .with_background_color(overlay_bg(s))
-        .with_visible(false)
-        .with_focused(false) // пустой скрытый оверлей не должен красть фокус у страницы
-        .with_html(themed(OVERLAY, s))
-        .with_ipc_handler(move |req: Request<String>| {
-            let _ = p.send_event(Cmd::Ui(req.into_body()));
-        })
-        .build_as_child(window)
-        .expect("не создался оверлей");
-    Overlay {
-        kind: "",
-        id: 0,
-        closing: false,
-        shown: false,
-        view,
-        h,
-        last_used: Instant::now(),
-    }
-}
-
-// Открывает всплывашку нужного вида (то же, что делает сообщение "overlay", но для наведения мышью)
-fn open_overlay(
-    kind: &'static str,
-    overlay: &mut Option<Overlay>,
-    seq: &mut u32,
-    window: &Window,
-    proxy: &EventLoopProxy<Cmd>,
-    s: &Settings,
-    ctx: &mut WebContext,
-) {
-    if overlay.is_none() {
-        *overlay = Some(create_overlay(window, proxy, s, ctx));
-    }
-    *seq += 1;
-    if let Some(o) = overlay.as_mut() {
-        o.id = *seq;
-        o.last_used = Instant::now();
-        o.kind = kind;
-        o.closing = false;
-        o.shown = false;
-        let _ = o.view.set_visible(false);
-        let start_h = match kind {
-            "history" => 420.0,
-            "music" => 128.0,
-            _ => 480.0,
-        };
-        o.h = clamp_overlay_h(window, kind, start_h, s);
-        let _ = o.view.set_bounds(overlay_rect(window, kind, o.h, s));
-        let _ = o.view.evaluate_script(&format!("setKind('{kind}')"));
-    }
-}
-
-// Какое мини-приложение сейчас «источник» музыки: последнее начавшее играть, иначе любое с треком
 fn pick_source<'a>(minis: &'a [Mini], pref: Option<&str>) -> Option<&'a Mini> {
     let has = |m: &&Mini| m.win.is_some() && !m.st.title.is_empty();
     minis
@@ -1150,26 +403,6 @@ fn layout(window: &Window, extra_left: f64, extra_right: f64, settings: &Setting
         },
     }
 }
-fn to_url(text: &str, engine: &str) -> String {
-    let t = text.trim();
-    if t.contains("://") {
-        t.to_string()
-    } else if t.contains('.') && !t.contains(' ') {
-        format!("https://{t}")
-    } else {
-        let q = t
-            .replace('%', "%25")
-            .replace('&', "%26")
-            .replace('#', "%23")
-            .replace('+', "%2B");
-        let base = match engine {
-            "ddg" => "https://duckduckgo.com/?q=",
-            "brave" => "https://search.brave.com/search?q=",
-            _ => "https://www.google.com/search?q=",
-        };
-        format!("{base}{q}")
-    }
-}
 
 // Через сколько неактивную вкладку можно выгружать. None — никогда.
 // Пока идёт «освободить память сейчас» (free_until), порог нулевой.
@@ -1183,172 +416,6 @@ fn idle_limit(s: &Settings, free_until: Option<Instant>) -> Option<Duration> {
 // Все данные (закладки, история, настройки, загрузки) лежат в %APPDATA%\Wist, рядом с vault.bin.
 // Раньше они лежали в «Документы\Wist»: туда не пускает «Контролируемый доступ к папкам»,
 // и всё молча уходило во временную папку.
-static DATA_DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
-
-fn data_dir() -> Option<PathBuf> {
-    DATA_DIR
-        .get_or_init(|| {
-            let base =
-                dirs::config_dir().or_else(|| std::env::var_os("APPDATA").map(PathBuf::from))?;
-            let dir = base.join("Wist");
-            if let Err(e) = std::fs::create_dir_all(&dir) {
-                elog!(
-                    "data_dir: не создать {:?}: {e} (код {:?})",
-                    dir,
-                    e.raw_os_error()
-                );
-                return None;
-            }
-            Some(dir)
-        })
-        .clone()
-}
-
-// Можно ли реально создать файл в папке. Если нет, Chromium сам открывает окно «Сохранение»
-// с ошибкой «нет разрешения», поэтому недоступную папку подсовывать ему нельзя.
-fn dir_writable(dir: &std::path::Path) -> bool {
-    if let Err(e) = std::fs::create_dir_all(dir) {
-        elog!(
-            "dir_writable: не создать {:?}: {e} (код {:?})",
-            dir,
-            e.raw_os_error()
-        );
-        return false;
-    }
-    let probe = dir.join(format!(".wist_probe_{}", std::process::id()));
-    let ok = match std::fs::File::create(&probe) {
-        Ok(_) => true,
-        Err(e) => {
-            elog!(
-                "dir_writable: не записать в {:?}: {e} (код {:?})",
-                dir,
-                e.raw_os_error()
-            );
-            false
-        }
-    };
-    let _ = std::fs::remove_file(&probe);
-    ok
-}
-
-// Папка загрузок: системная «Загрузки» (учитывает перенесённую папку), настройка убрана.
-// Если в неё нельзя писать (права, «Контролируемый доступ к папкам»), качаем в %LOCALAPPDATA%\Wist\Downloads.
-static DL_DIR: OnceLock<PathBuf> = OnceLock::new();
-
-fn downloads_dir() -> PathBuf {
-    DL_DIR
-        .get_or_init(|| {
-            let preferred = dirs::download_dir().or_else(|| {
-                std::env::var_os("USERPROFILE").map(|p| PathBuf::from(p).join("Downloads"))
-            });
-            if let Some(d) = preferred {
-                if dir_writable(&d) {
-                    return d;
-                }
-            }
-            let fallback = dirs::data_local_dir()
-                .map(|d| d.join("Wist").join("Downloads"))
-                .unwrap_or_else(std::env::temp_dir);
-            let _ = std::fs::create_dir_all(&fallback);
-            fallback
-        })
-        .clone()
-}
-
-fn download_target(name: &str) -> PathBuf {
-    let dir = downloads_dir();
-    let _ = std::fs::create_dir_all(&dir);
-    // на случай, если имя уже занято: берём unique-вариант
-    let base = PathBuf::from(name);
-    let candidate = dir.join(&base);
-    if !candidate.exists() {
-        return candidate;
-    }
-    let stem = base
-        .file_stem()
-        .map(|s| s.to_string_lossy().to_string())
-        .unwrap_or_else(|| name.to_string());
-    let ext = base.extension().map(|e| e.to_string_lossy().to_string());
-    let suffix = ext.map(|e| format!(".{e}")).unwrap_or_default();
-    for n in 1..1000 {
-        let t = dir.join(format!("{stem} ({n}){suffix}"));
-        if !t.exists() {
-            return t;
-        }
-    }
-    candidate
-}
-
-fn data_file(name: &str) -> PathBuf {
-    if let Some(dir) = data_dir() {
-        let target = dir.join(name);
-        // один раз подтягиваем старый файл: из «Документы\Wist», из %TEMP% (запасной путь) или рядом с exe
-        if !target.exists() {
-            let mut olds: Vec<PathBuf> = Vec::new();
-            if let Some(d) = dirs::document_dir() {
-                olds.push(d.join("Wist").join(name));
-            }
-            olds.push(std::env::temp_dir().join(format!("wist_{name}")));
-            if let Ok(mut exe) = std::env::current_exe() {
-                exe.set_file_name(name);
-                olds.push(exe);
-            }
-            for old in olds {
-                if old.is_file() && std::fs::copy(&old, &target).is_ok() {
-                    break;
-                }
-            }
-        }
-        return target;
-    }
-    // запасной вариант, если «Документы» недоступны
-    let mut fallback = std::env::temp_dir();
-    fallback.push(format!("wist_{name}"));
-    fallback
-}
-fn load(name: &str) -> Vec<Mark> {
-    std::fs::read_to_string(data_file(name))
-        .unwrap_or_default()
-        .lines()
-        .filter_map(|l| l.split_once('\t'))
-        .map(|(url, title)| Mark {
-            url: url.into(),
-            title: title.into(),
-        })
-        .collect()
-}
-
-fn save(name: &str, marks: &[Mark]) {
-    let text: String = marks
-        .iter()
-        .map(|m| format!("{}\t{}\n", m.url, m.title))
-        .collect();
-    if let Err(e) = std::fs::write(data_file(name), text) {
-        elog!("не сохранился {name}: {e}");
-    }
-}
-
-fn save_downloads(downloads: &[Download]) {
-    let mut text = String::new();
-    for d in downloads {
-        text.push_str(
-            &json!({
-                "url": d.url,
-                "path": d.path.to_string_lossy(),
-                "status": d.status,
-            })
-            .to_string(),
-        );
-        text.push('\n');
-    }
-    if let Err(e) = std::fs::write(data_file("downloads.json"), text) {
-        elog!("не сохранились загрузки: {e}");
-    }
-}
-
-fn is_web(url: &str) -> bool {
-    url.starts_with("http://") || url.starts_with("https://")
-}
 
 fn open_path(path: &std::path::Path) {
     #[cfg(target_os = "windows")]
@@ -1416,200 +483,38 @@ fn apply_bounds(
     }
 }
 
-fn spawn_view(
-    window: &Window,
-    proxy: &EventLoopProxy<Cmd>,
-    id: u32,
-    url: &str,
-    page_rect: Rect,
-    start: &str,
-    ctx: &mut WebContext,
-) -> WebView {
-    let (p1, p2, p3) = (proxy.clone(), proxy.clone(), proxy.clone());
-    let (p4, p5, p6) = (proxy.clone(), proxy.clone(), proxy.clone());
-
-    let hotkey_script = r#"
-document.addEventListener('keydown', e => {
-  const ctrl = e.ctrlKey || e.metaKey;
-  const shift = e.shiftKey;
-  const key = e.key.toLowerCase();
-  let msg = null;
-  if (ctrl && shift && key === 't') msg = 'reopen';
-  else if (ctrl && key === 't') msg = 'new';
-  else if (ctrl && key === 'w') msg = 'close-active';
-  else if (ctrl && (key === 'r' || e.key === 'F5')) msg = 'reload';
-  else if (ctrl && shift && key === 'l') msg = 'overlay:pw';
-  else if (ctrl && key === 'l') msg = 'focus-url';
-  else if (ctrl && key === 'tab') msg = shift ? 'prev-tab' : 'next-tab';
-  else if (ctrl && key >= '1' && key <= '9') msg = 'tab-index:' + (parseInt(key) - 1);
-  else if (e.altKey && e.key === 'ArrowLeft') msg = 'back';
-  else if (e.altKey && e.key === 'ArrowRight') msg = 'forward';
-  else if (e.key === 'F5') msg = 'reload';
-  if (msg) {
-    e.preventDefault();
-    e.stopPropagation();
-    window.ipc.postMessage(msg);
-  }
-}, true);
-document.addEventListener('mousedown', () => window.ipc.postMessage('close-overlay'), true);
-"#;
-
-    let fullscreen_script = format!("document.addEventListener('fullscreenchange',()=>window.ipc.postMessage('fs:{id}:'+(document.fullscreenElement?'1':'0')));document.addEventListener('webkitfullscreenchange',()=>window.ipc.postMessage('fs:{id}:'+(document.webkitFullscreenElement?'1':'0')));");
-    let init = format!(
-        "{}\n{}\n{}",
-        hotkey_script, PW_CAPTURE_JS, fullscreen_script
-    );
-    let builder = WebViewBuilder::with_web_context(ctx)
-        .with_bounds(page_rect)
-        .with_initialization_script(&init)
-        // ВАЖНО: это чужие сайты. Пропускаем только горячие клавиши; "go:" — только от стартовой страницы
-        .with_ipc_handler(move |req: Request<String>| {
-            let src = req.uri().to_string();
-            let from_web = src.starts_with("http://") || src.starts_with("https://");
-            let m = req.into_body();
-            // перехват пароля: источник берём из запроса WebView2, а не из тела сообщения (страница его не подделает)
-            if from_web {
-                if let Some(rest) = m.strip_prefix("pw-capture:") {
-                    let _ = p6.send_event(Cmd::Ui(format!("pw-capture:{id}\u{1}{src}\u{1}{rest}")));
-                    return;
-                }
-            }
-            let ok = TAB_HOTKEYS.contains(&m.as_str())
-                || m.starts_with("tab-index:")
-                || m == "overlay:pw"
-                || m.starts_with("fs:")
-                || (!from_web && m.starts_with("go:"));
-            if ok {
-                let _ = p6.send_event(Cmd::Ui(m));
-            }
-        });
-
-    let builder = if url == HOME {
-        builder.with_html(start.to_string())
-    } else {
-        builder.with_url(url)
-    };
-
-    let view = builder
-        .with_download_started_handler(move |url, path| {
-            // Всегда стандартная папка «Загрузки»: любой абсолютный путь, который
-            // пришёл из движка, заменяем, чтобы загрузка не ушла в неожиданное место.
-            let name = path
-                .file_name()
-                .map(|n| n.to_os_string())
-                .filter(|n| !n.is_empty() && *n != *"." && *n != *"..")
-                .unwrap_or_else(|| std::ffi::OsString::from(file_name_from_url(&url)));
-            let proposed = path.display().to_string();
-            *path = download_target(&name.to_string_lossy());
-            elog!(
-                "загрузка: движок предложил {proposed:?}, сохраняем в {:?} (диалог подавлен)",
-                path
-            );
-            let _ = p4.send_event(Cmd::Download(url, path.clone()));
-            true
-        })
-        .with_download_completed_handler(move |url, _, ok| {
-            let _ = p5.send_event(Cmd::Downloaded(url, ok));
-        })
-        .with_on_page_load_handler(move |event, url| {
-            if matches!(event, PageLoadEvent::Started) {
-                let _ = p1.send_event(Cmd::Loaded(id, url));
-            }
-        })
-        .with_document_title_changed_handler(move |title| {
-            let _ = p2.send_event(Cmd::Title(id, title));
-        })
-        .with_new_window_req_handler(move |url| {
-            let _ = p3.send_event(Cmd::NewTab(url));
-            false
-        })
-        .build_as_child(window)
-        .expect("не создалась вкладка");
-
-    view
-}
-
-fn new_tab(
-    window: &Window,
-    proxy: &EventLoopProxy<Cmd>,
-    id: u32,
-    url: &str,
-    page_rect: Rect,
-    start: &str,
-    ctx: &mut WebContext,
-) -> Tab {
-    let view = spawn_view(window, proxy, id, url, page_rect, start, ctx);
-    Tab {
-        id,
-        view: Some(view),
-        url: url.into(),
-        title: "Новая вкладка".into(),
-        zoom: 1.0,
-        last_active: Instant::now(),
-        probe: None,
-        restoring: false,
-    }
-}
-
-// Поднимает выгруженную вкладку заново: тот же id, url, заголовок и зум
-fn restore_tab(
-    t: &mut Tab,
-    window: &Window,
-    proxy: &EventLoopProxy<Cmd>,
-    page_rect: Rect,
-    start: &str,
-    ctx: &mut WebContext,
-) {
-    let url = if is_start_url(&t.url) {
-        HOME.to_string()
-    } else {
-        t.url.clone()
-    };
-    let view = spawn_view(window, proxy, t.id, &url, page_rect, start, ctx);
-    if (t.zoom - 1.0).abs() > 0.01 {
-        let _ = view.zoom(t.zoom);
-    }
-    t.url = url;
-    t.view = Some(view);
-    t.restoring = true;
-    t.probe = None;
-    t.last_active = Instant::now();
-}
-
-fn downloads_json(downloads: &[Download], limit: usize) -> serde_json::Value {
-    downloads
-        .iter()
-        .rev()
-        .take(limit)
-        .enumerate()
-        .map(|(i, d)| {
-            json!({
-                "index": i,
-                "name": d.path.file_name().unwrap_or_default().to_string_lossy(),
-                "path": d.path.to_string_lossy(),
-                "status": d.status,
-                "url": d.url,
-            })
-        })
-        .collect::<Vec<_>>()
-        .into()
-}
-
-fn render(
-    ui: &WebView,
-    overlay: Option<&Overlay>,
-    settings_view: Option<&WebView>,
-    downloads_view: Option<&WebView>,
-    tabs: &[Tab],
+struct RenderContext<'a> {
+    ui: &'a WebView,
+    overlay: Option<&'a Overlay>,
+    settings_view: Option<&'a WebView>,
+    downloads_view: Option<&'a WebView>,
+    tabs: &'a [Tab],
     active: u32,
-    marks: &[Mark],
-    history: &[Mark],
-    downloads: &[Download],
-    minis: &[Mini],
-    music_src: Option<&str>,
-    settings: &Settings,
-    pw_json: &serde_json::Value,
-) {
+    marks: &'a [Mark],
+    history: &'a [Mark],
+    downloads: &'a [Download],
+    minis: &'a [Mini],
+    music_src: Option<&'a str>,
+    settings: &'a Settings,
+    pw_json: &'a serde_json::Value,
+}
+
+fn render(context: RenderContext<'_>) {
+    let RenderContext {
+        ui,
+        overlay,
+        settings_view,
+        downloads_view,
+        tabs,
+        active,
+        marks,
+        history,
+        downloads,
+        minis,
+        music_src,
+        settings,
+        pw_json,
+    } = context;
     let music = match pick_source(minis, music_src) {
         Some(m) => json!({
             "on": true, "playing": m.st.playing, "title": m.st.title, "artist": m.st.artist,
@@ -1629,6 +534,9 @@ fn render(
             "search": settings.search,
             "dl_dir": downloads_dir().display().to_string(),
             "history_limit": settings.history_limit,
+            "font": crate::fonts::current(),
+            "autohide": crate::overlay::autohide(),
+            "presets": crate::settings::presets(settings),
             "theme": settings.theme,
             "accent": settings.accent,
             "ui_color": settings.ui_color,
@@ -1639,6 +547,9 @@ fn render(
             "grad_str": settings.grad_str,
             "tabs_pos": settings.tabs_pos,
             "marks_pos": settings.marks_pos,
+            "icon_layout": settings.icon_layout,
+            "icon_scale": settings.icon_scale,
+            "icon_editing": settings.icon_editing,
             "show_logo": settings.show_logo,
             "show_clock": settings.show_clock,
             "show_date": settings.show_date,
@@ -1681,554 +592,6 @@ fn render(
 }
 
 // ================= менеджер паролей =================
-
-struct PwWin {
-    view: WebView, // объявлен раньше окна, чтобы уничтожаться первым
-    window: Window,
-}
-
-// Пароль, пойманный на странице и ждущий решения человека
-struct PwPending {
-    origin: String,
-    user: String,
-    pass: String,
-    expires: Instant,
-    confirmed: bool, // человек уже нажал «Создать хранилище»: после создания сохраним сами
-    update: bool,    // для этого логина уже есть другой пароль
-}
-
-impl Drop for PwPending {
-    fn drop(&mut self) {
-        self.pass.zeroize();
-    }
-}
-
-struct Pw {
-    vault: Option<vault::Vault>, // None = заблокировано
-    exists: bool,                // файл хранилища есть на диске
-    pending: Option<PwPending>,
-    seq: u64,
-    mode: &'static str, // что показывает оверлей: "save" | "fill"
-    err: bool,          // неверный мастер-пароль в оверлее
-    used: Instant,      // последнее обращение — от него считается автоблокировка
-    win: Option<PwWin>,
-}
-
-impl Pw {
-    fn new() -> Pw {
-        Pw {
-            vault: None,
-            exists: vault::exists(),
-            pending: None,
-            seq: 0,
-            mode: "fill",
-            err: false,
-            used: Instant::now(),
-            win: None,
-        }
-    }
-}
-
-fn json_str(s: &str) -> String {
-    serde_json::to_string(s).unwrap_or_else(|_| "\"\"".into())
-}
-
-fn pw_vault_state(pw: &Pw) -> &'static str {
-    if pw.vault.is_some() {
-        "open"
-    } else if pw.exists {
-        "locked"
-    } else {
-        "none"
-    }
-}
-
-// Состояние для оверлея. Пароли сюда не попадают никогда: только сайт, логины и флаги.
-fn pw_overlay_json(pw: &Pw, tabs: &[Tab], active: u32) -> serde_json::Value {
-    let cur = tabs
-        .iter()
-        .find(|t| t.id == active)
-        .and_then(|t| vault::origin_of(&t.url));
-    let save = pw.mode == "save";
-    let (site, user, update) = match (&pw.pending, save) {
-        (Some(p), true) => (p.origin.clone(), p.user.clone(), p.update),
-        _ => (cur.clone().unwrap_or_default(), String::new(), false),
-    };
-    let entries: Vec<serde_json::Value> = match (pw.vault.as_ref(), cur.as_ref(), save) {
-        (Some(v), Some(c), false) => v
-            .entries
-            .iter()
-            .filter(|e| &e.origin == c)
-            .map(|e| json!({"id": e.id, "user": e.user}))
-            .collect(),
-        _ => Vec::new(),
-    };
-    json!({
-        "mode": pw.mode,
-        "vault": pw_vault_state(pw),
-        "err": pw.err,
-        "pending": pw.pending.is_some(),
-        "site": site,
-        "user": user,
-        "update": update,
-        "entries": entries,
-    })
-}
-
-// Список для окна паролей: без паролей (их окно запрашивает по одному, по клику)
-fn pw_push(pw: &Pw) {
-    let Some(w) = &pw.win else { return };
-    let entries: Vec<serde_json::Value> = match pw.vault.as_ref() {
-        Some(v) => {
-            let mut es: Vec<&vault::Entry> = v.entries.iter().collect();
-            es.sort_by(|a, b| a.origin.cmp(&b.origin).then(a.user.cmp(&b.user)));
-            es.iter()
-                .map(|e| json!({"id": e.id, "origin": e.origin, "user": e.user, "note": e.note}))
-                .collect()
-        }
-        None => Vec::new(),
-    };
-    let st = json!({"vault": pw_vault_state(pw), "entries": entries});
-    let _ = w.view.evaluate_script(&format!("render({st})"));
-}
-
-fn pw_toast(pw: &Pw, msg: &str) {
-    if let Some(w) = &pw.win {
-        let _ = w
-            .view
-            .evaluate_script(&format!("pwToast({})", json_str(msg)));
-    }
-}
-
-// Кладёт ожидающий пароль в хранилище (оно должно быть открыто)
-fn pw_commit(pw: &mut Pw) -> bool {
-    let Some(p) = pw.pending.take() else {
-        return false;
-    };
-    let Some(vt) = pw.vault.as_mut() else {
-        pw.pending = Some(p);
-        return false;
-    };
-    vt.upsert(&p.origin, &p.user, &p.pass, None);
-    match vt.save() {
-        Ok(()) => true,
-        Err(e) => {
-            elog!("не удалось сохранить хранилище: {e}");
-            false
-        }
-    }
-}
-
-fn close_pw_overlay(overlay: &mut Option<Overlay>, proxy: &EventLoopProxy<Cmd>) {
-    if let Some(o) = overlay.as_mut() {
-        if o.kind == "pw" && !o.closing {
-            begin_close_overlay(o, proxy);
-        }
-    }
-}
-
-fn open_pw_window(
-    target: &EventLoopWindowTarget<Cmd>,
-    proxy: &EventLoopProxy<Cmd>,
-    s: &Settings,
-    ctx: &mut WebContext,
-) -> PwWin {
-    let builder = WindowBuilder::new()
-        .with_title("Пароли — Wist")
-        .with_inner_size(tao::dpi::LogicalSize::new(820.0, 600.0))
-        .with_min_inner_size(tao::dpi::LogicalSize::new(560.0, 420.0))
-        .with_theme(Some(win_theme(s)))
-        .with_decorations(false) // рамку рисует сама страница, как в окне настроек
-        .with_background_color(settings_bg(s));
-    #[cfg(windows)]
-    let builder = builder
-        .with_window_icon(app_icon())
-        .with_taskbar_icon(app_icon())
-        .with_undecorated_shadow(true);
-    let window = builder.build(target).expect("не создалось окно паролей");
-    let p = proxy.clone();
-    let view = WebViewBuilder::with_web_context(ctx)
-        .with_background_color(settings_bg(s))
-        .with_html(themed(PASSWORDS, s))
-        .with_ipc_handler(move |req: Request<String>| {
-            let _ = p.send_event(Cmd::Ui(req.into_body()));
-        })
-        .build(&window)
-        .expect("не создался webview паролей");
-    PwWin { view, window }
-}
-
-// Подстановка. Функция целиком уходит в страницу одним выражением, а не вызывает глобал страницы:
-// иначе сайт мог бы подменить функцию и перехватить аргументы. Плюс проверка origin прямо в странице.
-const FILL_JS: &str = r#"(function(O,U,P){
-if(location.origin!==O)return;
-var vis=function(e){var r=e.getBoundingClientRect();if(!r.width||!r.height)return false;var s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'};
-var set=function(el,v){var d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');d.set.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))};
-var pw=[].slice.call(document.querySelectorAll('input[type=password]')).filter(vis)[0];
-var scope=pw&&pw.form?pw.form:document;
-var us=[].slice.call(scope.querySelectorAll('input')).filter(function(i){var t=(i.type||'text').toLowerCase();return vis(i)&&(t==='text'||t==='email'||t==='tel')});
-var user=null;
-if(pw){for(var i=0;i<us.length;i++){if(us[i].compareDocumentPosition(pw)&4)user=us[i];}}
-else{user=us.filter(function(i){return /user|login|email|mail|phone|name/i.test((i.name||'')+(i.id||'')+(i.autocomplete||''))})[0]||us[0]||null}
-if(user&&U)set(user,U);
-if(pw)set(pw,P);
-})"#;
-
-fn fill_js(origin: &str, user: &str, pass: &str) -> String {
-    format!(
-        "{}({},{},{})",
-        FILL_JS,
-        json_str(origin),
-        json_str(user),
-        json_str(pass)
-    )
-}
-
-// Перехват входа на странице: submit / Enter / клик по кнопке при заполненном поле пароля.
-// Отправляем, когда форма исчезла (SPA) или страница уходит (pagehide); провалившийся вход на месте не ловим.
-const PW_CAPTURE_JS: &str = r#"(function(){
-if(window.top!==window)return;
-var send=function(o){try{window.ipc.postMessage('pw-capture:'+JSON.stringify(o))}catch(e){}};
-var vis=function(e){var r=e.getBoundingClientRect();if(!r.width||!r.height)return false;var s=getComputedStyle(e);return s.visibility!=='hidden'&&s.display!=='none'};
-var attempt=null,timer=0;
-function read(scope){
-  var pws=[].slice.call((scope||document).querySelectorAll('input[type=password]')).filter(function(e){return vis(e)&&e.value});
-  if(!pws.length)return null;
-  var pw=pws[0],root=pw.form||document;
-  var us=[].slice.call(root.querySelectorAll('input')).filter(function(i){var t=(i.type||'text').toLowerCase();return vis(i)&&i.value&&(t==='text'||t==='email'||t==='tel')});
-  var user='';
-  for(var i=0;i<us.length;i++){if(us[i].compareDocumentPosition(pw)&4)user=us[i].value}
-  return {u:user,p:pw.value,el:pw};
-}
-function arm(scope){
-  var r=read(scope);if(!r)return;
-  attempt=r;clearTimeout(timer);
-  timer=setTimeout(function(){
-    if(attempt&&(!document.contains(attempt.el)||!vis(attempt.el))){send({u:attempt.u,p:attempt.p,d:0});attempt=null}
-  },1800);
-}
-document.addEventListener('submit',function(e){arm(e.target)},true);
-document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.tagName==='INPUT')arm(e.target.form||document)},true);
-document.addEventListener('click',function(e){if(!document.querySelector('input[type=password]'))return;var b=e.target&&e.target.closest&&e.target.closest('button,input[type=submit],[role=button]');if(b)arm(b.form||document)},true);
-window.addEventListener('pagehide',function(){if(attempt){send({u:attempt.u,p:attempt.p,d:1200});attempt=null}});
-})();"#;
-
-fn pw_handle(
-    pw: &mut Pw,
-    name: &str,
-    arg: &str,
-    tabs: &[Tab],
-    active: u32,
-    overlay: &mut Option<Overlay>,
-    window: &Window,
-    target: &EventLoopWindowTarget<Cmd>,
-    proxy: &EventLoopProxy<Cmd>,
-    settings: &Settings,
-    ctx: &mut WebContext,
-) {
-    let _ = window;
-    let now = Instant::now();
-    // всё, что трогает записи, работает только при открытом хранилище
-    if matches!(
-        name,
-        "pw-add" | "pw-edit" | "pw-del" | "pw-secret" | "pw-import" | "pw-fill" | "pw-save-confirm"
-    ) && pw.vault.is_none()
-    {
-        return;
-    }
-    match name {
-        // кнопки собственной рамки окна паролей
-        "pw-drag" => {
-            if let Some(w) = &pw.win {
-                let _ = w.window.drag_window();
-            }
-            return;
-        }
-        "pw-toggle-max" => {
-            if let Some(w) = &pw.win {
-                w.window.set_maximized(!w.window.is_maximized());
-            }
-            return;
-        }
-        "pw-min" => {
-            if let Some(w) = &pw.win {
-                w.window.set_minimized(true);
-            }
-            return;
-        }
-        "pw-close" => {
-            pw.win = None;
-            return;
-        }
-        "pw-capture" => {
-            let mut it = arg.splitn(3, '\u{1}');
-            let id = it.next().unwrap_or("");
-            let src = it.next().unwrap_or("");
-            let body = it.next().unwrap_or("");
-            if body.len() > 4096 {
-                return;
-            }
-            let tab = id
-                .parse::<u32>()
-                .ok()
-                .and_then(|i| tabs.iter().find(|t| t.id == i));
-            let Some(tab) = tab else { return };
-            let Some(origin) = vault::origin_of(src).or_else(|| vault::origin_of(&tab.url)) else {
-                return;
-            };
-            let Ok(v) = serde_json::from_str::<serde_json::Value>(body) else {
-                return;
-            };
-            let user = v["u"].as_str().unwrap_or("").trim().to_string();
-            let pass = v["p"].as_str().unwrap_or("").to_string();
-            let delay = v["d"].as_u64().unwrap_or(0).min(5000);
-            if pass.is_empty() || pass.len() > 1024 || user.len() > 512 {
-                return;
-            }
-            let mut update = false;
-            if let Some(vt) = pw.vault.as_ref() {
-                match vt
-                    .entries
-                    .iter()
-                    .find(|e| e.origin == origin && e.user == user)
-                {
-                    Some(e) if e.pass == pass => return, // такой пароль уже сохранён
-                    Some(_) => update = true,
-                    None => {}
-                }
-            }
-            pw.seq += 1;
-            let seq = pw.seq;
-            pw.pending = Some(PwPending {
-                origin,
-                user,
-                pass,
-                expires: now + Duration::from_secs(120),
-                confirmed: false,
-                update,
-            });
-            let p = proxy.clone();
-            std::thread::spawn(move || {
-                std::thread::sleep(Duration::from_millis(delay));
-                let _ = p.send_event(Cmd::Ui(format!("pw-show:{seq}")));
-            });
-            return;
-        }
-        "pw-show" => {
-            if arg.parse::<u64>().ok() != Some(pw.seq) || pw.pending.is_none() {
-                return;
-            }
-            pw.mode = "save";
-            pw.err = false;
-            let open = overlay
-                .as_ref()
-                .is_some_and(|o| o.kind == "pw" && !o.closing);
-            if !open {
-                let _ = proxy.send_event(Cmd::Ui("overlay:pwsave".into()));
-            }
-            return;
-        }
-        "pw-unlock" => {
-            // из оверлея: в режиме «сохранить» разблокировка сразу сохраняет ожидающий пароль
-            let mut master = arg.to_string();
-            match vault::unlock(&master) {
-                Ok(v) => {
-                    pw.vault = Some(v);
-                    pw.exists = true;
-                    pw.err = false;
-                    pw.used = now;
-                    if pw.mode == "save" {
-                        pw_commit(pw);
-                        close_pw_overlay(overlay, proxy);
-                    }
-                }
-                Err(vault::UnlockError::Wrong) => pw.err = true,
-                Err(vault::UnlockError::Other(e)) => {
-                    pw.err = true;
-                    elog!("хранилище: {e}");
-                }
-            }
-            master.zeroize();
-        }
-        "pw-wunlock" => {
-            let mut master = arg.to_string();
-            match vault::unlock(&master) {
-                Ok(v) => {
-                    pw.vault = Some(v);
-                    pw.exists = true;
-                    pw.used = now;
-                }
-                Err(vault::UnlockError::Wrong) => pw_toast(pw, "Неверный мастер-пароль"),
-                Err(vault::UnlockError::Other(e)) => {
-                    pw_toast(pw, &format!("Не удалось открыть хранилище: {e}"))
-                }
-            }
-            master.zeroize();
-        }
-        "pw-create" => {
-            let mut master = arg.to_string();
-            if pw.vault.is_some() || vault::exists() {
-                pw_toast(pw, "Хранилище уже существует");
-            } else if master.chars().count() < 8 {
-                pw_toast(pw, "Мастер-пароль короче 8 символов");
-            } else {
-                match vault::create(&master) {
-                    Ok(v) => {
-                        pw.vault = Some(v);
-                        pw.exists = true;
-                        pw.used = now;
-                        // человек нажал «Создать хранилище» из подсказки «сохранить пароль»
-                        if pw.pending.as_ref().is_some_and(|p| p.confirmed) {
-                            pw_commit(pw);
-                        }
-                    }
-                    Err(e) => pw_toast(pw, &format!("Не удалось создать хранилище: {e}")),
-                }
-            }
-            master.zeroize();
-        }
-        "pw-lock" => {
-            pw.vault = None;
-        }
-        "pw-save-confirm" => {
-            pw_commit(pw);
-            close_pw_overlay(overlay, proxy);
-        }
-        "pw-dismiss" => {
-            pw.pending = None;
-            close_pw_overlay(overlay, proxy);
-        }
-        "pw-fill" => {
-            pw.used = now;
-            let Some(id) = arg.parse::<u64>().ok() else {
-                return;
-            };
-            let js = {
-                let Some(vt) = pw.vault.as_ref() else { return };
-                let Some(e) = vt.entries.iter().find(|e| e.id == id) else {
-                    return;
-                };
-                let Some(t) = tabs.iter().find(|t| t.id == active) else {
-                    return;
-                };
-                // подставляем только на тот origin, для которого запись сохранена
-                if vault::origin_of(&t.url).as_deref() != Some(e.origin.as_str()) {
-                    return;
-                }
-                zeroize::Zeroizing::new(fill_js(&e.origin, &e.user, &e.pass))
-            };
-            if let Some(t) = tabs.iter().find(|t| t.id == active) {
-                t.eval(&js);
-            }
-            close_pw_overlay(overlay, proxy);
-            return;
-        }
-        "open-passwords" | "pw-open-create" => {
-            if name == "pw-open-create" {
-                if let Some(p) = pw.pending.as_mut() {
-                    p.confirmed = true;
-                    p.expires = now + Duration::from_secs(600);
-                }
-            }
-            hide_overlay(overlay);
-            if let Some(w) = &pw.win {
-                w.window.set_minimized(false);
-                w.window.set_focus();
-            } else {
-                pw.win = Some(open_pw_window(target, proxy, settings, ctx));
-            }
-        }
-        "pw-add" | "pw-edit" => {
-            let Ok(v) = serde_json::from_str::<serde_json::Value>(arg) else {
-                return;
-            };
-            let raw = v["o"].as_str().unwrap_or("").trim().to_string();
-            let url = if raw.contains("://") {
-                raw
-            } else {
-                format!("https://{raw}")
-            };
-            let Some(origin) = vault::origin_of(&url) else {
-                pw_toast(pw, "Некорректный адрес. Поддерживается только https://");
-                return;
-            };
-            let user = v["u"].as_str().unwrap_or("").trim().to_string();
-            let pass = v["p"].as_str().unwrap_or("").to_string();
-            let note = v["n"].as_str().unwrap_or("").to_string();
-            if user.len() > 512 || pass.len() > 1024 || note.len() > 4096 {
-                pw_toast(pw, "Слишком длинное значение");
-                return;
-            }
-            pw.used = now;
-            let saved = pw.vault.as_mut().map(|vt| {
-                if name == "pw-add" {
-                    vt.upsert(&origin, &user, &pass, Some(note.as_str()));
-                } else if let Some(id) = v["id"].as_u64() {
-                    vt.edit(id, &origin, &user, Some(pass.as_str()), &note);
-                }
-                vt.save().is_ok()
-            });
-            if saved != Some(true) {
-                pw_toast(pw, "Не удалось сохранить хранилище");
-            }
-        }
-        "pw-del" => {
-            if let Ok(id) = arg.parse::<u64>() {
-                pw.used = now;
-                let saved = pw.vault.as_mut().map(|vt| {
-                    vt.remove(id);
-                    vt.save().is_ok()
-                });
-                if saved != Some(true) {
-                    pw_toast(pw, "Не удалось сохранить хранилище");
-                }
-            }
-        }
-        "pw-secret" => {
-            pw.used = now;
-            if let Some((id, mode)) = arg.split_once('\t') {
-                if let (Ok(id), Some(w), Some(vt)) =
-                    (id.parse::<u64>(), pw.win.as_ref(), pw.vault.as_ref())
-                {
-                    if let Some(e) = vt.entries.iter().find(|e| e.id == id) {
-                        let mode = if mode == "copy" { "copy" } else { "reveal" };
-                        let js = zeroize::Zeroizing::new(format!(
-                            "pwSecret({},{},{})",
-                            id,
-                            json_str(mode),
-                            json_str(&e.pass)
-                        ));
-                        let _ = w.view.evaluate_script(&js);
-                    }
-                }
-            }
-            return;
-        }
-        "pw-import" => {
-            pw.used = now;
-            let res = pw.vault.as_mut().map(|vt| {
-                let counts = vt.import_csv(arg);
-                (counts, vt.save().is_ok())
-            });
-            if let Some(((ok, skipped), saved)) = res {
-                let msg = if saved {
-                    format!("Импортировано: {ok}, пропущено: {skipped}. Удалите CSV-файл: пароли в нём лежат открытым текстом")
-                } else {
-                    "Не удалось сохранить хранилище".to_string()
-                };
-                pw_toast(pw, &msg);
-            }
-        }
-        "pw-folder" => {
-            if let Some(dir) = vault::path().parent() {
-                let _ = std::process::Command::new("explorer").arg(dir).spawn();
-            }
-            return;
-        }
-        _ => {} // pw-ready, pw-refresh: только перерисовка
-    }
-    pw_push(pw);
-}
 
 // Отдельное окно настроек (как страница настроек в Zen)
 struct SettingsWin {
@@ -2306,7 +669,7 @@ fn open_downloads_window(
 
 // Иконка берётся из ресурсов exe (их вшивает build.rs, ресурс №1)
 #[cfg(windows)]
-fn app_icon() -> Option<tao::window::Icon> {
+pub(crate) fn app_icon() -> Option<tao::window::Icon> {
     tao::window::Icon::from_resource(1, None).ok()
 }
 
@@ -2535,6 +898,17 @@ fn main() {
                             "ready" => {
                                 ui_loaded = true;
                             }
+                            "icon-edit-done" => {
+                                settings.icon_editing = false;
+                                save_settings(&settings);
+                                for tab in tabs.iter() { if is_start_url(&tab.url) { tab.eval(r#"document.body.classList.remove('icon-editing')"#); } }
+                            }
+                            "icon-edit-cancel" => {
+                                if valid_icon_layout(arg) { settings.icon_layout = arg.to_string(); }
+                                settings.icon_editing = false;
+                                save_settings(&settings);
+                                for tab in tabs.iter() { if is_start_url(&tab.url) { tab.eval(r#"document.body.classList.remove('icon-editing')"#); } }
+                            }
                             "update-available" => {
                                 let _ = ui.evaluate_script("bmMoreBtn.classList.add('update-available')");
                                 skip_render = true;
@@ -2658,6 +1032,7 @@ fn main() {
                                 if music_src == Some(arg) {
                                     music_src = None;
                                 }
+                                close_music_overlay_if_idle(&minis, &mut overlay, &mut music_out_at, &proxy);
                             }
                             "mini-state" => {
                                 // arg = "<id>:<json>"; id подставил Rust, а не страница
@@ -2687,8 +1062,11 @@ fn main() {
                                         m.st = new;
                                     }
                                 }
+                                close_music_overlay_if_idle(&minis, &mut overlay, &mut music_out_at, &proxy);
                                 skip_render = !changed;
                             }
+                            "dl-progress" => { dl_dirty.get_or_insert_with(Instant::now); }
+                            "music-anchor" => crate::overlay::set_music_anchor(arg),
                             "music-toggle" | "music-next" | "music-prev" => {
                                 skip_render = true;
                                 let cmd = match name {
@@ -2871,6 +1249,21 @@ fn main() {
                             "set" => {
                                 if let Some((key, val)) = arg.split_once(':') {
                                     match key {
+"autohide" => {
+    crate::overlay::set_autohide(val == "1");
+    apply_bounds(&window, &ui, &tabs, extra_left, extra_right, &settings);
+}
+"preset_new" => crate::settings::preset_new(&settings, val),
+"preset_del" => crate::settings::preset_delete(val),
+"preset_ren" => { if let Some((id, name)) = val.split_once(':') { crate::settings::preset_rename(id, name); } }
+"preset_load" => {
+    if let Ok(n @ 1..=5) = val.parse::<u8>() {
+        if crate::settings::load_preset(&mut settings, n) {
+            theme_changed = true;
+            apply_bounds(&window, &ui, &tabs, extra_left, extra_right, &settings);
+        }
+    }
+}
                                         k if set_look(&mut settings, k, val) => {
                                             theme_changed = true;
                                         }
@@ -2904,6 +1297,18 @@ fn main() {
                                             if let Some(o) = overlay.as_ref().filter(|o| !o.kind.is_empty()) { let _ = o.view.set_bounds(overlay_rect(&window, o.kind, o.h, &settings)); }
                                             for m in minis.iter().filter(|m| m.visible) { if let Some(w) = &m.win { place_mini(&window, &w.window, m.def.w, &settings); } }
                                         }
+                                        "icon_layout" if valid_icon_layout(val) => { settings.icon_layout = val.to_string(); }
+                                        "icon_scale" => { if let Ok(n) = val.parse::<u8>() { settings.icon_scale = n.clamp(24, 42); } }
+                                        "icon_editing" => {
+                                            let enable = val == "1";
+                                            if enable && !settings.icon_editing {
+                                                let snapshot = settings.icon_layout.clone();
+                                                for tab in tabs.iter() { if is_start_url(&tab.url) { tab.eval(&format!(r#"window.__wistLayoutOriginal = '{}'; document.body.classList.add('icon-editing')"#, snapshot)); } }
+                                            } else if !enable {
+                                                for tab in tabs.iter() { if is_start_url(&tab.url) { tab.eval(r#"document.body.classList.remove('icon-editing')"#); } }
+                                            }
+                                            settings.icon_editing = enable;
+                                        }
                                         "marks_pos" if val == "right" || val == "top" => {
                                             settings.marks_pos = val.to_string();
                                             apply_bounds(&window, &ui, &tabs, extra_left, extra_right, &settings);
@@ -2914,6 +1319,7 @@ fn main() {
                                             settings.show_logo = val == "1";
                                             theme_changed = true;
                                         }
+                                        "font" => { crate::fonts::set(val); theme_changed = true; }
                                         "show_clock" => {
                                             settings.show_clock = val == "1";
                                             theme_changed = true;
@@ -3245,7 +1651,18 @@ fn main() {
                                 ) {
                                     skip_render = true;
                                 }
-                                pw_handle(&mut pw, n, arg, &tabs, active, &mut overlay, &window, target, &proxy, &settings, &mut web_ctx);
+                                pw_handle(PwHandleContext {
+                                    pw: &mut pw,
+                                    name: n,
+                                    arg,
+                                    tabs: &tabs,
+                                    active,
+                                    overlay: &mut overlay,
+                                    target,
+                                    proxy: &proxy,
+                                    settings: &settings,
+                                    ctx: &mut web_ctx,
+                                });
                             }
                             _ => {}
                         }
@@ -3276,7 +1693,16 @@ fn main() {
 
 
                 if theme_changed {
-                    apply_theme(&settings, &window, &ui, overlay.as_ref(), settings_win.as_ref(), pw.win.as_ref(), downloads_win.as_ref(), &tabs);
+                    apply_theme(ThemeContext {
+                        settings: &settings,
+                        window: &window,
+                        ui: &ui,
+                        overlay: overlay.as_ref(),
+                        settings_win: settings_win.as_ref(),
+                        pw_win: pw.win.as_ref(),
+                        downloads_win: downloads_win.as_ref(),
+                        tabs: &tabs,
+                    });
                 }
 
                 if fullscreen_tab.is_some_and(|id| id != active) {
@@ -3295,7 +1721,21 @@ fn main() {
                 }
                 if ui_loaded && !skip_render {
                     let pw_json = pw_overlay_json(&pw, &tabs, active);
-                    render(&ui, overlay.as_ref(), settings_win.as_ref().map(|s| &s.view), downloads_win.as_ref().map(|d| &d.view), &tabs, active, &marks, &history, &downloads, &minis, music_src, &settings, &pw_json);
+                    render(RenderContext {
+                        ui: &ui,
+                        overlay: overlay.as_ref(),
+                        settings_view: settings_win.as_ref().map(|s| &s.view),
+                        downloads_view: downloads_win.as_ref().map(|d| &d.view),
+                        tabs: &tabs,
+                        active,
+                        marks: &marks,
+                        history: &history,
+                        downloads: &downloads,
+                        minis: &minis,
+                        music_src,
+                        settings: &settings,
+                        pw_json: &pw_json,
+                    });
                 }
             }
             Event::WindowEvent {
@@ -3460,6 +1900,18 @@ fn main() {
         }
 
         // когда проснуться в следующий раз: запись истории, смерть оверлея, обход вкладок
+        if crate::overlay::autohide() {
+            let menu_open = overlay.as_ref().is_some_and(|o| !o.kind.is_empty());
+            crate::overlay::poll_cursor(&window, &settings, menu_open);
+            *control_flow = match *control_flow {
+                ControlFlow::Exit => ControlFlow::Exit,
+                _ => ControlFlow::WaitUntil(std::time::Instant::now() + std::time::Duration::from_millis(40)),
+            };
+        }
+        if crate::overlay::anim_tick() {
+            apply_bounds(&window, &ui, &tabs, extra_left, extra_right, &settings);
+            *control_flow = ControlFlow::WaitUntil(std::time::Instant::now() + std::time::Duration::from_millis(12));
+        }
         if matches!(*control_flow, ControlFlow::Wait) {
             let mut wake = hist_dirty.map(|t0| t0 + HIST_SAVE_DELAY);
             if downloads.iter().any(|d| d.status == "качается") {

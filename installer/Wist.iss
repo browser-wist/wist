@@ -1,5 +1,5 @@
 #define MyAppName "Wist"
-#define MyAppVersion "1.1.2"
+#define MyAppVersion "1.1.3"
 #define MyAppExeName "wist.exe"
 
 [Setup]
@@ -12,7 +12,7 @@ VersionInfoCompany=Wist
 VersionInfoDescription=Wist Browser Installer
 VersionInfoProductName=Wist
 VersionInfoProductVersion={#MyAppVersion}
-VersionInfoVersion=1.1.2.0
+VersionInfoVersion=1.1.3
 DefaultDirName={localappdata}\Programs\Wist
 DefaultGroupName=Wist
 PrivilegesRequired=admin
@@ -25,8 +25,8 @@ UninstallDisplayIcon={app}\icon.ico
 WizardStyle=modern dark
 WizardImageFile=wist-side.bmp
 WizardSmallImageFile=wist-logo.bmp
-WizardImageBackColor=#050505
-WizardSmallImageBackColor=#050505
+WizardImageBackColor=$050505
+WizardSmallImageBackColor=$050505
 Compression=lzma2/ultra64
 SolidCompression=yes
 CloseApplications=yes
@@ -46,7 +46,7 @@ Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [Messages]
 WelcomeLabel1=Установка Wist
-WelcomeLabel2=Быстрый и аккуратный браузер. Установим Wist версии 1.1.1 на этот компьютер.
+WelcomeLabel2=Быстрый и аккуратный браузер. Установим Wist версии {#MyAppVersion} на этот компьютер.
 SelectDirLabel3=Выберите папку, в которую будет установлен Wist.
 SelectDirBrowseLabel=Путь установки можно изменить. Настройки и данные браузера останутся нетронутыми.
 SelectTasksLabel2=Выберите дополнительные задачи для Wist.
@@ -58,16 +58,16 @@ ClickNext=Нажмите «Далее», чтобы продолжить, или
 Name: "desktopicon"; Description: "Создать ярлык на рабочем столе"; GroupDescription: "Дополнительно:"; Flags: unchecked
 
 [Files]
-Source: "..\..\..\wist_build\release\wist.exe"; DestDir: "{app}"; DestName: "wist.exe"; Flags: ignoreversion
+Source: "..\..\..\wist_build\target\release\wist.exe"; DestDir: "{app}"; DestName: "wist.exe"; Flags: ignoreversion
 Source: "..\icon.ico"; DestDir: "{app}"; Flags: ignoreversion
-Source: "MicrosoftEdgeWebView2Setup.exe"; DestDir: "{app}\_runtime"; Flags: ignoreversion
+Source: "MicrosoftEdgeWebView2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall
 
 [Icons]
 Name: "{userprograms}\Wist"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"
 Name: "{userdesktop}\Wist"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\icon.ico"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\_runtime\MicrosoftEdgeWebView2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "Проверка и установка Microsoft WebView2 Runtime..."; Flags: runhidden waituntilterminated; Check: not IsWebView2Installed
+Filename: "{tmp}\MicrosoftEdgeWebView2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "Проверка и установка Microsoft WebView2 Runtime..."; Flags: runhidden waituntilterminated; Check: not IsWebView2Installed
 Filename: "{app}\{#MyAppExeName}"; Description: "Запустить Wist"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [Code]

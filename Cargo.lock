@@ -3039,7 +3039,7 @@ dependencies = [
 
 [[package]]
 name = "wist"
-version = "1.1.2"
+version = "1.1.3"
 dependencies = [
  "argon2",
  "base64",
@@ -3048,6 +3048,8 @@ dependencies = [
  "getrandom 0.2.17",
  "serde_json",
  "tao",
+ "webview2-com",
+ "windows",
  "winresource",
  "wry",
  "zeroize",

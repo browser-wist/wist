@@ -169,10 +169,17 @@ impl Vault {
             .iter()
             .map(|e| json!({"id": e.id, "o": e.origin, "u": e.user, "p": e.pass, "n": e.note}))
             .collect();
-        let plain = Zeroizing::new(
-            serde_json::to_vec(&json!({"v": 1, "next": self.next_id, "entries": arr}))
-                .map_err(|e| e.to_string())?,
-        );
+        let mut payload = json!({"v": 1, "next": self.next_id, "entries": arr});
+        let plain = Zeroizing::new(serde_json::to_vec(&payload).map_err(|e| e.to_string())?);
+        // json! создал отдельные String-копии паролей. Очищаем их после сериализации,
+        // чтобы в памяти оставался только Zeroizing-буфер с открытым текстом.
+        if let Some(entries) = payload.get_mut("entries").and_then(Value::as_array_mut) {
+            for entry in entries {
+                if let Value::String(pass) = &mut entry["p"] {
+                    pass.zeroize();
+                }
+            }
+        }
 
         let mut out: Vec<u8> = Vec::with_capacity(HEADER_LEN + plain.len() + 16);
         out.extend_from_slice(MAGIC);
@@ -350,19 +357,31 @@ pub fn origin_of(url: &str) -> Option<String> {
     {
         return None;
     }
-    let default_port = if scheme == "https" { ":443" } else { ":80" };
-    let hp = hostport
-        .strip_suffix(default_port)
-        .unwrap_or(&hostport)
-        .to_string();
-    let host = if hp.starts_with('[') {
-        {
-            let i = hp.find(']')?;
-            hp[..=i].to_string()
-        }
+    let (host, port) = if hostport.starts_with('[') {
+        let close = hostport.find(']')?;
+        let host = &hostport[..=close];
+        hostport.get(1..close)?.parse::<std::net::Ipv6Addr>().ok()?;
+        let suffix = &hostport[close + 1..];
+        let port = if suffix.is_empty() {
+            None
+        } else {
+            Some(suffix.strip_prefix(':')?.parse::<u16>().ok()?)
+        };
+        (host, port)
     } else {
-        hp.split(':').next().unwrap_or("").to_string()
+        let mut parts = hostport.split(':');
+        let host = parts.next()?;
+        let port = match parts.next() {
+            Some(value) if !value.is_empty() => Some(value.parse::<u16>().ok()?),
+            Some(_) => return None,
+            None => None,
+        };
+        if parts.next().is_some() {
+            return None; // IPv6 без квадратных скобок запрещён.
+        }
+        (host, port)
     };
+
     if host.is_empty()
         || !host
             .chars()
@@ -370,10 +389,23 @@ pub fn origin_of(url: &str) -> Option<String> {
     {
         return None;
     }
-    if scheme == "http" && !matches!(host.as_str(), "localhost" | "127.0.0.1" | "[::1]") {
+    if scheme == "http" && !matches!(host, "localhost" | "127.0.0.1" | "[::1]") {
         return None;
     }
-    Some(format!("{scheme}://{hp}"))
+
+    let default_port = if scheme == "https" {
+        Some(443)
+    } else {
+        Some(80)
+    };
+    let normalized = if port == default_port {
+        host.to_string()
+    } else if let Some(port) = port {
+        format!("{host}:{port}")
+    } else {
+        host.to_string()
+    };
+    Some(format!("{scheme}://{normalized}"))
 }
 
 // Минимальный RFC 4180: кавычки, "" внутри кавычек, переводы строк внутри поля, BOM
@@ -418,4 +450,54 @@ pub fn parse_csv(text: &str) -> Vec<Vec<String>> {
         rows.push(row);
     }
     rows
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{origin_of, parse_csv};
+
+    #[test]
+    fn origin_normalizes_scheme_host_and_default_port() {
+        assert_eq!(
+            origin_of("HTTPS://User:Pass@Example.COM:443/login"),
+            Some("https://example.com".to_string())
+        );
+        assert_eq!(
+            origin_of("https://example.com:8443/path"),
+            Some("https://example.com:8443".to_string())
+        );
+        assert_eq!(
+            origin_of("http://localhost:80/login"),
+            Some("http://localhost".to_string())
+        );
+    }
+
+    #[test]
+    fn origin_rejects_invalid_ports_and_malformed_ipv6() {
+        assert_eq!(origin_of("https://example.com:abc"), None);
+        assert_eq!(origin_of("https://example.com:65536"), None);
+        assert_eq!(origin_of("https://example.com:"), None);
+        assert_eq!(origin_of("https://[::1]:abc"), None);
+        assert_eq!(origin_of("https://[::1]suffix"), None);
+        assert_eq!(origin_of("https://::1"), None);
+        assert_eq!(origin_of("http://example.com"), None);
+    }
+
+    #[test]
+    fn origin_uses_host_after_userinfo() {
+        assert_eq!(
+            origin_of("https://good.example@evil.example/path"),
+            Some("https://evil.example".to_string())
+        );
+    }
+
+    #[test]
+    fn csv_supports_bom_escaped_quotes_and_multiline_fields() {
+        let csv = "\u{feff}url,username,password,note\r\nhttps://example.com,alice,\"p\"\"ass\",\"first line\nsecond line\"\r\n";
+        let rows = parse_csv(csv);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[1][1], "alice");
+        assert_eq!(rows[1][2], "p\"ass");
+        assert_eq!(rows[1][3], "first line\nsecond line");
+    }
 }
