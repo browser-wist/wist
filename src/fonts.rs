@@ -6,25 +6,46 @@ static CURRENT: Mutex<Option<String>> = Mutex::new(None);
 pub(crate) fn current() -> String {
     let mut c = CURRENT.lock().unwrap();
     c.get_or_insert_with(|| {
-        crate::storage::load("font.txt").into_iter().next().map(|m| m.title).unwrap_or_default()
+        crate::storage::load("font.txt")
+            .into_iter()
+            .next()
+            .map(|m| m.title)
+            .unwrap_or_default()
     })
     .clone()
 }
 
 // Empty id keeps the original Wist look.
 pub(crate) fn set(id: &str) {
-    if !matches!(id, "" | "segoe" | "inter" | "onest" | "jetbrains" | "dotmatrix") { return; }
+    if !matches!(
+        id,
+        "" | "segoe" | "inter" | "onest" | "jetbrains" | "dotmatrix"
+    ) {
+        return;
+    }
     *CURRENT.lock().unwrap() = Some(id.to_string());
-    crate::storage::save("font.txt", &[crate::Mark { url: "font".into(), title: id.into() }]);
+    crate::storage::save(
+        "font.txt",
+        &[crate::Mark {
+            url: "font".into(),
+            title: id.into(),
+        }],
+    );
 }
 
 fn base64(data: &[u8]) -> String {
     const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity((data.len() + 2) / 3 * 4);
+    let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
     for c in data.chunks(3) {
-        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        let n = (c[0] as u32) << 16
+            | (*c.get(1).unwrap_or(&0) as u32) << 8
+            | *c.get(2).unwrap_or(&0) as u32;
         for i in 0..4 {
-            out.push(if i <= c.len() { T[(n >> (18 - 6 * i)) as usize & 63] as char } else { '=' });
+            out.push(if i <= c.len() {
+                T[(n >> (18 - 6 * i)) as usize & 63] as char
+            } else {
+                '='
+            });
         }
     }
     out

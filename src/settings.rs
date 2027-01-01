@@ -19,12 +19,13 @@ pub(crate) struct Settings {
     pub(crate) grad_on: bool,    // градиентный фон интерфейса
     pub(crate) grad_a: String,
     pub(crate) grad_b: String,
-    pub(crate) grad_angle: u16,   // 0..=360
-    pub(crate) grad_str: u8,      // 10..=100: насколько цвета градиента перекрывают базовый фон
-    pub(crate) tab_idle: u32,     // минут без открытия до выгрузки вкладки; 0 = никогда
-    pub(crate) mem_saver: bool,   // экономный режим движка (флаги WebView2, нужен перезапуск)
-    pub(crate) music_vol: u8,     // громкость мини-плеера, 0..=100
-    pub(crate) tabs_pos: String,  // left | top
+    pub(crate) grad_angle: u16,              // 0..=360
+    pub(crate) grad_str: u8, // 10..=100: насколько цвета градиента перекрывают базовый фон
+    pub(crate) tab_idle: u32, // минут без открытия до выгрузки вкладки; 0 = никогда
+    pub(crate) mem_saver: bool, // экономный режим движка (флаги WebView2, нужен перезапуск)
+    pub(crate) experimental_resources: bool, // экспериментальный монитор ресурсов
+    pub(crate) music_vol: u8, // громкость мини-плеера, 0..=100
+    pub(crate) tabs_pos: String, // left | top
     pub(crate) marks_pos: String, // right | top
     pub(crate) icon_layout: String,
     pub(crate) icon_scale: u8,
@@ -34,7 +35,12 @@ pub(crate) struct Settings {
     pub(crate) show_date: bool,
     pub(crate) show_search: bool,
     pub(crate) wallpaper: String, // filename inside %APPDATA%\\Wist\\wallpapers
-    pub(crate) data_dir: String,  // только для показа в настройках, на диск не пишется
+    pub(crate) window_x: Option<i32>,
+    pub(crate) window_y: Option<i32>,
+    pub(crate) window_width: u32,
+    pub(crate) window_height: u32,
+    pub(crate) window_maximized: bool,
+    pub(crate) data_dir: String, // только для показа в настройках, на диск не пишется
 }
 
 pub(crate) fn valid_icon_layout(value: &str) -> bool {
@@ -81,6 +87,7 @@ pub(crate) fn load_settings() -> Settings {
         grad_str: 55,
         tab_idle: 5,
         mem_saver: false,
+        experimental_resources: false,
         music_vol: 70,
         tabs_pos: "left".into(),
         marks_pos: "right".into(),
@@ -92,6 +99,11 @@ pub(crate) fn load_settings() -> Settings {
         show_date: true,
         show_search: true,
         wallpaper: String::new(),
+        window_x: None,
+        window_y: None,
+        window_width: 1280,
+        window_height: 820,
+        window_maximized: false,
         data_dir: data_dir()
             .map(|d| d.display().to_string())
             .unwrap_or_default(),
@@ -119,6 +131,7 @@ pub(crate) fn load_settings() -> Settings {
                 }
             }
             "mem_saver" => s.mem_saver = m.title == "1",
+            "experimental_resources" => s.experimental_resources = m.title == "1",
             "tabs_pos" if m.title == "left" || m.title == "top" => s.tabs_pos = m.title,
             "marks_pos" if m.title == "right" || m.title == "top" => s.marks_pos = m.title,
             "icon_layout" if valid_icon_layout(&m.title) => s.icon_layout = m.title,
@@ -133,6 +146,19 @@ pub(crate) fn load_settings() -> Settings {
             "show_date" => s.show_date = m.title != "0",
             "show_search" => s.show_search = m.title != "0",
             "wallpaper" => s.wallpaper = m.title,
+            "window_x" => s.window_x = m.title.parse::<i32>().ok(),
+            "window_y" => s.window_y = m.title.parse::<i32>().ok(),
+            "window_width" => {
+                if let Ok(n) = m.title.parse::<u32>() {
+                    s.window_width = n.clamp(720, 7680);
+                }
+            }
+            "window_height" => {
+                if let Ok(n) = m.title.parse::<u32>() {
+                    s.window_height = n.clamp(480, 4320);
+                }
+            }
+            "window_maximized" => s.window_maximized = m.title == "1",
             "music_vol" => {
                 if let Ok(n) = m.title.parse::<u8>() {
                     s.music_vol = n.min(100);
@@ -172,6 +198,10 @@ pub(crate) fn save_settings(s: &Settings) {
             kv("ui_color", s.ui_color.clone()),
             kv("tab_idle", s.tab_idle.to_string()),
             kv("mem_saver", if s.mem_saver { "1" } else { "0" }.to_string()),
+            kv(
+                "experimental_resources",
+                if s.experimental_resources { "1" } else { "0" }.to_string(),
+            ),
             kv("music_vol", s.music_vol.to_string()),
             kv("tabs_pos", s.tabs_pos.clone()),
             kv("marks_pos", s.marks_pos.clone()),
@@ -192,6 +222,24 @@ pub(crate) fn save_settings(s: &Settings) {
                 if s.show_search { "1" } else { "0" }.to_string(),
             ),
             kv("wallpaper", s.wallpaper.clone()),
+            kv(
+                "window_x",
+                s.window_x
+                    .map(|v| v.to_string())
+                    .unwrap_or_else(|| "none".into()),
+            ),
+            kv(
+                "window_y",
+                s.window_y
+                    .map(|v| v.to_string())
+                    .unwrap_or_else(|| "none".into()),
+            ),
+            kv("window_width", s.window_width.to_string()),
+            kv("window_height", s.window_height.to_string()),
+            kv(
+                "window_maximized",
+                if s.window_maximized { "1" } else { "0" }.to_string(),
+            ),
             kv("grad_on", if s.grad_on { "1" } else { "0" }.to_string()),
             kv("grad_a", s.grad_a.clone()),
             kv("grad_b", s.grad_b.clone()),
@@ -271,33 +319,66 @@ fn var_val(vars: &str, key: &str) -> Option<String> {
 
 // Принимает настройки "внешнего вида" кроме темы/акцента. true — ключ распознан и применён.
 fn appearance(s: &Settings) -> Vec<Mark> {
-    let kv = |k: &str, v: String| Mark { url: k.into(), title: v };
+    let kv = |k: &str, v: String| Mark {
+        url: k.into(),
+        title: v,
+    };
     vec![
-        kv("theme", s.theme.clone()), kv("accent", s.accent.clone()), kv("ui_color", s.ui_color.clone()),
-        kv("grad_a", s.grad_a.clone()), kv("grad_b", s.grad_b.clone()), kv("grad_angle", s.grad_angle.to_string()),
-        kv("grad_str", s.grad_str.to_string()), kv("grad_on", if s.grad_on { "1" } else { "0" }.to_string()),
-        kv("tabs_pos", s.tabs_pos.clone()), kv("marks_pos", s.marks_pos.clone()),
-        kv("icon_layout", s.icon_layout.clone()), kv("icon_scale", s.icon_scale.to_string()),
+        kv("theme", s.theme.clone()),
+        kv("accent", s.accent.clone()),
+        kv("ui_color", s.ui_color.clone()),
+        kv("grad_a", s.grad_a.clone()),
+        kv("grad_b", s.grad_b.clone()),
+        kv("grad_angle", s.grad_angle.to_string()),
+        kv("grad_str", s.grad_str.to_string()),
+        kv("grad_on", if s.grad_on { "1" } else { "0" }.to_string()),
+        kv("tabs_pos", s.tabs_pos.clone()),
+        kv("marks_pos", s.marks_pos.clone()),
+        kv("icon_layout", s.icon_layout.clone()),
+        kv("icon_scale", s.icon_scale.to_string()),
         kv("font", crate::fonts::current()),
     ]
 }
 
 pub(crate) fn presets(s: &Settings) -> Vec<serde_json::Value> {
     let now = appearance(s);
-    load("presets.txt").iter().map(|p| {
-        let saved = load(&format!("preset{}.txt", p.url));
-        let on = now.iter().all(|a| match saved.iter().find(|b| a.url == b.url) { Some(b) => a.title == b.title, None => a.url == "font" });
-        serde_json::json!({ "id": p.url, "name": p.title, "on": on })
-    }).collect()
+    load("presets.txt")
+        .iter()
+        .map(|p| {
+            let saved = load(&format!("preset{}.txt", p.url));
+            let on = now
+                .iter()
+                .all(|a| match saved.iter().find(|b| a.url == b.url) {
+                    Some(b) => a.title == b.title,
+                    None => a.url == "font",
+                });
+            serde_json::json!({ "id": p.url, "name": p.title, "on": on })
+        })
+        .collect()
 }
 
 pub(crate) fn preset_new(s: &Settings, name: &str) {
     let mut list = load("presets.txt");
-    let name: String = name.trim().chars().filter(|c| !c.is_control()).take(24).collect();
-    if list.len() >= 5 || name.is_empty() { return; }
-    let Some(id) = (1..=5).map(|n| n.to_string()).find(|n| list.iter().all(|p| &p.url != n)) else { return };
+    let name: String = name
+        .trim()
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(24)
+        .collect();
+    if list.len() >= 5 || name.is_empty() {
+        return;
+    }
+    let Some(id) = (1..=5)
+        .map(|n| n.to_string())
+        .find(|n| list.iter().all(|p| &p.url != n))
+    else {
+        return;
+    };
     save(&format!("preset{id}.txt"), &appearance(s));
-    list.push(Mark { url: id, title: name });
+    list.push(Mark {
+        url: id,
+        title: name,
+    });
     save("presets.txt", &list);
 }
 
@@ -309,9 +390,18 @@ pub(crate) fn preset_delete(id: &str) {
 
 pub(crate) fn preset_rename(id: &str, name: &str) {
     let mut list = load("presets.txt");
-    let name: String = name.trim().chars().filter(|c| !c.is_control()).take(24).collect();
-    if name.is_empty() { return; }
-    for p in list.iter_mut().filter(|p| p.url == id) { p.title = name.clone(); }
+    let name: String = name
+        .trim()
+        .chars()
+        .filter(|c| !c.is_control())
+        .take(24)
+        .collect();
+    if name.is_empty() {
+        return;
+    }
+    for p in list.iter_mut().filter(|p| p.url == id) {
+        p.title = name.clone();
+    }
     save("presets.txt", &list);
 }
 pub(crate) fn load_preset(s: &mut Settings, n: u8) -> bool {
@@ -325,8 +415,14 @@ pub(crate) fn load_preset(s: &mut Settings, n: u8) -> bool {
             "marks_pos" if v == "right" || v == "top" => s.marks_pos = v,
             "icon_layout" if valid_icon_layout(&v) => s.icon_layout = v,
             "font" => crate::fonts::set(&v),
-            "icon_scale" => { if let Ok(x) = v.parse::<u8>() { s.icon_scale = x.clamp(24, 42); } }
-            k => { set_look(s, k, &v); }
+            "icon_scale" => {
+                if let Ok(x) = v.parse::<u8>() {
+                    s.icon_scale = x.clamp(24, 42);
+                }
+            }
+            k => {
+                set_look(s, k, &v);
+            }
         }
     }
     !items.is_empty()

@@ -1,6 +1,7 @@
 (()=>{
 if(window.top!==window||window.__wist)return;
 const ms=navigator.mediaSession,H={};
+// Кнопки управления вынесены в отдельный sibling WebView нативного окна WIST.
 const P=window.MediaSession&&MediaSession.prototype;
 if(P&&P.setActionHandler){const o=P.setActionHandler;P.setActionHandler=function(a,h){if(h)H[a]=h;else delete H[a];return o.call(this,a,h)}}
 let vol=null;

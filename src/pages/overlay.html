@@ -605,11 +605,28 @@ body.out .view {
     opacity: 1 !important;
   }
 }
+</style><style id="wist-resource-overlay">
+ #resourcePanel{display:none} body.resources #resourcePanel{display:block;width:100%;height:auto;padding:17px 18px 14px;border:1px solid var(--bd);border-radius:0;background:var(--s1);color:var(--tx);box-shadow:0 12px 34px rgba(0,0,0,.28);font:11px/1.35 "Segoe UI",sans-serif;white-space:normal;text-align:left;overflow:hidden}
+body.resources{background:transparent}
+.rm-close{width:24px;height:24px;border:1px solid var(--bd);border-radius:6px;background:var(--s2);color:var(--mid);font:16px/1 "Segoe UI",sans-serif;cursor:pointer}
+.rm-close:hover{border-color:var(--accent);color:var(--hi)}
+.rm-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px}.rm-eyebrow{font-size:9px;letter-spacing:1.8px;font-weight:700;color:var(--accent);margin-bottom:4px}.rm-title{font-size:16px;line-height:1.25;font-weight:700;color:var(--hi)}
+.rm-status{padding:5px 9px;border-radius:999px;background:color-mix(in srgb,var(--ok-tx,#22c55e) 13%,transparent);color:var(--ok-tx,#22c55e);font-size:10px;font-weight:700}.rm-status.warn{background:color-mix(in srgb,#d99a32 15%,transparent);color:#d99a32}.rm-status.critical{background:color-mix(in srgb,#e05252 15%,transparent);color:#e05252}
+.rm-section-label{margin:0 0 9px;color:var(--muted);font-size:9px;font-weight:700;letter-spacing:1.15px}.rm-main-metric{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:8px}.rm-label{font-size:10px;color:var(--mid)}.rm-value{margin-top:3px;color:var(--hi);font-size:24px;line-height:1.1;font-weight:700;letter-spacing:-.6px}.rm-value.small{font-size:18px;margin:0}.rm-percent{color:var(--mid);font-size:11px;font-weight:700}
+.rm-track{height:6px;border-radius:99px;background:var(--track,var(--s3));overflow:hidden;margin-bottom:10px}.rm-track span{display:block;width:0;height:100%;border-radius:inherit;background:var(--accent);transition:width .35s ease}.rm-track.cpu span{background:var(--mid)}.rm-subline{display:flex;justify-content:space-between;gap:12px;margin-top:5px;color:var(--accent);font-size:9px}.rm-subline b{color:var(--accent);font-weight:600;font-variant-numeric:tabular-nums}.rm-section-label.cpu-label{color:#fff}.rm-label.cpu-detail{color:var(--accent)}.rm-free-btn{width:100%;margin-top:11px;padding:9px 11px;border:1px solid var(--bd);border-radius:8px;background:var(--s2);color:var(--tx);font:600 10px/1.2 "Segoe UI",sans-serif;cursor:pointer;transition:border-color .14s,background .14s,color .14s}.rm-free-btn:hover:not(:disabled){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--s2));color:var(--hi)}.rm-free-btn:disabled{opacity:.65;cursor:default}.rm-divider{height:1px;background:var(--line);margin:12px 0}.rm-main-metric.compact{align-items:center;margin-bottom:7px}.rm-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.rm-stat{min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--s2);display:flex;flex-direction:column;gap:4px}.rm-stat span{font-size:9px;color:var(--muted)}.rm-stat b{font-size:15px;line-height:1.1;color:var(--hi);font-weight:700;font-variant-numeric:tabular-nums}.rm-foot{margin-top:10px;color:var(--muted);font-size:8px;line-height:1.4}
 </style>
 <style id="wist-theme">/*__THEME__*/
 </style>
 
-<div id="hist" class="view">
+<div id="resourcePanel" class="resource-panel" aria-label="&#1052;&#1086;&#1085;&#1080;&#1090;&#1086;&#1088; &#1088;&#1077;&#1089;&#1091;&#1088;&#1089;&#1086;&#1074; WIST">
+ <div class="rm-head"><div><div class="rm-eyebrow">WIST BROWSER</div><div class="rm-title">&#1056;&#1077;&#1089;&#1091;&#1088;&#1089;&#1099; &#1073;&#1088;&#1072;&#1091;&#1079;&#1077;&#1088;&#1072;</div></div><div style="display:flex;align-items:center;gap:8px"><span id="rmStatus" class="rm-status">&#1053;&#1086;&#1088;&#1084;&#1072;</span><button class="rm-close" onclick="send('close-overlay')" title="Close">&#215;</button></div></div>
+ <div class="rm-section-label">&#1048;&#1057;&#1055;&#1054;&#1051;&#1068;&#1047;&#1054;&#1042;&#1040;&#1053;&#1048;&#1045; &#1055;&#1040;&#1052;&#1071;&#1058;&#1048;</div>
+ <div class="rm-main-metric"><div><div class="rm-label">WIST &#1080; &#1087;&#1088;&#1086;&#1094;&#1077;&#1089;&#1089;&#1099; WebView2</div><div id="rmMemoryValue" class="rm-value">вЂ”</div></div><div id="rmMemoryPercent" class="rm-percent">вЂ”</div></div>
+ <div class="rm-track"><span id="rmMemoryBar"></span></div><div class="rm-subline"><span>&#1044;&#1086;&#1089;&#1090;&#1091;&#1087;&#1085;&#1086; &#1074; &#1089;&#1080;&#1089;&#1090;&#1077;&#1084;&#1077;</span><b id="rmAvailable">вЂ”</b></div><div class="rm-subline"><span>&#1042;&#1089;&#1077;&#1075;&#1086; &#1086;&#1087;&#1077;&#1088;&#1072;&#1090;&#1080;&#1074;&#1085;&#1086;&#1081; &#1087;&#1072;&#1084;&#1103;&#1090;&#1080;</span><b id="rmTotal">вЂ”</b></div>
+ <div class="rm-divider"></div><div class="rm-section-label cpu-label">&#1053;&#1040;&#1043;&#1056;&#1059;&#1047;&#1050;&#1040; &#1055;&#1056;&#1054;&#1062;&#1045;&#1057;&#1057;&#1054;&#1056;&#1040;</div><div class="rm-main-metric compact"><div class="rm-label cpu-detail">CPU &#183; &#1086;&#1073;&#1097;&#1072;&#1103; &#1085;&#1072;&#1075;&#1088;&#1091;&#1079;&#1082;&#1072; &#1076;&#1077;&#1088;&#1077;&#1074;&#1072; WIST</div><div id="rmCpuValue" class="rm-value small">вЂ”</div></div><div class="rm-track cpu"><span id="rmCpuBar"></span></div>
+ <div class="rm-divider"></div><div class="rm-section-label">&#1057;&#1058;&#1056;&#1059;&#1050;&#1058;&#1059;&#1056;&#1040; &#1041;&#1056;&#1040;&#1059;&#1047;&#1045;&#1056;&#1040;</div><div class="rm-grid"><div class="rm-stat"><span>&#1042;&#1082;&#1083;&#1072;&#1076;&#1082;&#1080; &#1074; &#1087;&#1072;&#1084;&#1103;&#1090;&#1080;</span><b id="rmTabs">вЂ”</b></div><div class="rm-stat"><span>&#1055;&#1088;&#1086;&#1094;&#1077;&#1089;&#1089;&#1099; WebView2</span><b id="rmWebView">вЂ”</b></div><div class="rm-stat"><span>Renderer</span><b id="rmRenderer">вЂ”</b></div><div class="rm-stat"><span>GPU &#1087;&#1088;&#1086;&#1094;&#1077;&#1089;&#1089;&#1099;</span><b id="rmGpu">вЂ”</b></div></div>
+ <button class="rm-free-btn" type="button" onclick="send('free-memory');this.disabled=true;this.textContent='&#1042;&#1099;&#1075;&#1088;&#1091;&#1078;&#1072;&#1102; &#1074;&#1082;&#1083;&#1072;&#1076;&#1082;&#1080;&#8230;';setTimeout(()=>{this.disabled=false;this.textContent='&#1042;&#1099;&#1075;&#1088;&#1091;&#1079;&#1080;&#1090;&#1100; &#1074;&#1082;&#1083;&#1072;&#1076;&#1082;&#1080; &#1080;&#1079; &#1087;&#1072;&#1084;&#1103;&#1090;&#1080;'},4000)">&#1042;&#1099;&#1075;&#1088;&#1091;&#1079;&#1080;&#1090;&#1100; &#1074;&#1082;&#1083;&#1072;&#1076;&#1082;&#1080; &#1080;&#1079; &#1087;&#1072;&#1084;&#1103;&#1090;&#1080;</button>
+</div><div id="hist" class="view">
   <div class="drawer-head">
     <span>ИСТОРИЯ</span>
     <div class="drawer-head-actions">
@@ -691,7 +708,7 @@ body.out .view {
       <span>Настройки</span>
     </span>
   </button>
-<div id="wistUpdateMenuArea" style="display:none"><div class="bm-menu-sep"></div><button id="wistUpdateMenuItem" class="bm-menu-item" style="display:none" onclick="send('new');setTimeout(()=>send('go:https://github.com/WiisTTeria/wist/releases/latest'),120)">
+<div id="wistUpdateMenuArea" style="display:none"><div class="bm-menu-sep"></div><button id="wistUpdateMenuItem" class="bm-menu-item" style="display:none" onclick="send('open-updates');send('close-overlay')">
     <span class="left-part"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg><span>&#1053;&#1086;&#1074;&#1086;&#1077; &#1086;&#1073;&#1085;&#1086;&#1074;&#1083;&#1077;&#1085;&#1080;&#1077; &#1076;&#1086;&#1089;&#1090;&#1091;&#1087;&#1085;&#1086;</span></span>
     <span class="k">&#8599;</span>
   </button></div>
@@ -759,6 +776,13 @@ body.out .view {
 
 <script>
 const send = m => window.ipc.postMessage(m);
+window.setResourceMonitor = data => {
+ if(!data)return;const byId=id=>document.getElementById(id),n=v=>new Intl.NumberFormat("ru-RU",{maximumFractionDigits:1}).format(Number(v)||0),mem=v=>Number(v)>=1024?n(Number(v)/1024)+" \u0413\u0411":n(v)+" \u041c\u0411";
+ const txt=(id,v)=>{const e=byId(id);if(e)e.textContent=v},bar=(id,v)=>{const e=byId(id);if(e)e.style.width=Math.max(0,Math.min(100,Number(v)||0))+"%"};
+ const cpu=Math.max(0,Number(data.cpu)||0),pm=Number(data.process_mb)||0,tm=Number(data.total_mb)||0,am=Number(data.available_mb)||0;
+ txt("rmMemoryValue",mem(pm));txt("rmMemoryPercent",n(tm>0?pm/tm*100:0)+"% \u0441\u0438\u0441\u0442\u0435\u043c\u044b");bar("rmMemoryBar",tm>0?pm/tm*100:0);txt("rmAvailable",mem(am));txt("rmTotal",mem(tm));txt("rmCpuValue",n(cpu)+"%");bar("rmCpuBar",cpu);txt("rmTabs",(data.loaded_tabs??0)+" / "+(data.total_tabs??0));txt("rmWebView",data.webview_processes??0);txt("rmRenderer",data.renderer_processes??"\u2014");txt("rmGpu",data.gpu_processes??"\u2014");
+ const s=byId("rmStatus"),p=Number(data.memory_pressure)||0;if(s){s.classList.toggle("warn",p===1);s.classList.toggle("critical",p>=2);s.textContent=p>=2?"\u041a\u0440\u0438\u0442\u0438\u0447\u0435\u0441\u043a\u0430\u044f \u043d\u0430\u0433\u0440\u0443\u0437\u043a\u0430":p===1?"\u041f\u043e\u0432\u044b\u0448\u0435\u043d\u043d\u0430\u044f \u043d\u0430\u0433\u0440\u0443\u0437\u043a\u0430":"\u041d\u043e\u0440\u043c\u0430"}
+};
 // вид (history | bookmarks | bookmark) задаёт Rust через setKind(): окно живёт постоянно
 let kind = '';
 
@@ -769,7 +793,7 @@ let lastH = 0;
 // говорим Rust'у, какой высоты нужно окошко, чтобы не было пустой коробки
 function fit() {
   if (!kind) return;
-  const h = kind === 'history'
+  const h = kind === 'resources' ? document.getElementById('resourcePanel').offsetHeight : kind === 'history'
     ? document.querySelector('#hist .drawer-head').offsetHeight + histList.scrollHeight
     : document.getElementById({ bookmark: 'bk', music: 'mu', pw: 'pw' }[kind] || 'bm').offsetHeight;
   const v = Math.ceil(h) + 2;
@@ -990,8 +1014,6 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') send('close-overlay');
 });
 
-const WIST_OVERLAY_VERSION='__WIST_VERSION__';
-async function checkOverlayRelease(){try{const r=await fetch("https://api.github.com/repos/WiisTTeria/wist/releases/latest",{headers:{"Accept":"application/vnd.github+json"},cache:"no-store"});if(!r.ok)return;const d=await r.json();const v=String(d.tag_name||"").replace(/^v/i,"");const a=v.split(".").map(Number),b=WIST_OVERLAY_VERSION.split(".").map(Number);let cmp=0;for(let i=0;i<3;i++){if((a[i]||0)!==(b[i]||0)){cmp=(a[i]||0)>(b[i]||0)?1:-1;break}}if(cmp>0){const area=document.getElementById("wistUpdateMenuArea");if(area)area.style.display="block";const el=document.getElementById("wistUpdateMenuItem");if(el)el.style.display="flex";send("update-available")}}catch(e){console.debug("Wist release check:",e)}}
-checkOverlayRelease();
+function showWistUpdate(){const area=document.getElementById('wistUpdateMenuArea');const item=document.getElementById('wistUpdateMenuItem');if(area)area.style.display='block';if(item)item.style.display='flex'}
 send('overlay-ready');
 </script>

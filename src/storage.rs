@@ -161,6 +161,47 @@ pub(crate) fn save(name: &str, marks: &[Mark]) {
     }
 }
 
+pub(crate) fn load_downloads() -> Vec<Download> {
+    let path = data_file("downloads.json");
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return Vec::new();
+    };
+
+    text.lines()
+        .filter_map(|line| {
+            let entry: serde_json::Value = match serde_json::from_str(line) {
+                Ok(entry) => entry,
+                Err(error) => {
+                    elog!("пропущена повреждённая запись загрузки: {error}");
+                    return None;
+                }
+            };
+            let url = entry.get("url")?.as_str()?.to_string();
+            let path = PathBuf::from(entry.get("path")?.as_str()?);
+            if path.as_os_str().is_empty() {
+                return None;
+            }
+
+            let mut status = entry.get("status")?.as_str()?.to_string();
+            match status.as_str() {
+                // Активные операции не переживают завершение процесса WebView2.
+                "качается" => status = "прервано".into(),
+                "проверка" => status = "не проверено".into(),
+                // Не показываем отсутствующий или пустой файл как успешно загруженный.
+                "готово"
+                    if !std::fs::metadata(&path)
+                        .is_ok_and(|metadata| metadata.is_file() && metadata.len() > 0) =>
+                {
+                    status = "файл отсутствует".into();
+                }
+                _ => {}
+            }
+
+            Some(Download { url, path, status })
+        })
+        .collect()
+}
+
 pub(crate) fn save_downloads(downloads: &[Download]) {
     let mut text = String::new();
     for d in downloads {
@@ -169,8 +210,8 @@ pub(crate) fn save_downloads(downloads: &[Download]) {
                 "url": d.url,
                 "path": d.path.to_string_lossy(),
                 "status": d.status,
-                "pct": crate::progress::pct(&d.url),
-                "eta": crate::progress::eta(&d.url),
+                "pct": crate::progress::pct(&d.path),
+                "eta": crate::progress::eta(&d.path),
             })
             .to_string(),
         );
@@ -193,8 +234,8 @@ pub(crate) fn downloads_json(downloads: &[Download], limit: usize) -> serde_json
                 "name": d.path.file_name().unwrap_or_default().to_string_lossy(),
                 "path": d.path.to_string_lossy(),
                 "status": d.status,
-                "pct": crate::progress::pct(&d.url),
-                "eta": crate::progress::eta(&d.url),
+                "pct": crate::progress::pct(&d.path),
+                "eta": crate::progress::eta(&d.path),
                 "url": d.url,
             })
         })

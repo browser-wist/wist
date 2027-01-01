@@ -55,7 +55,8 @@ const BK_W: f64 = 330.0;
 use std::sync::atomic::{AtomicU8, Ordering};
 static AUTOHIDE: AtomicU8 = AtomicU8::new(2);
 // (start, from, target, active)
-static ANIM: std::sync::Mutex<(Option<std::time::Instant>, f64, f64, bool)> = std::sync::Mutex::new((None, 0.0, 0.0, false));
+static ANIM: std::sync::Mutex<(Option<std::time::Instant>, f64, f64, bool)> =
+    std::sync::Mutex::new((None, 0.0, 0.0, false));
 const ANIM_MS: f64 = 220.0;
 
 fn progress(a: &(Option<std::time::Instant>, f64, f64, bool)) -> f64 {
@@ -65,26 +66,42 @@ fn progress(a: &(Option<std::time::Instant>, f64, f64, bool)) -> f64 {
 }
 pub(crate) fn anim_tick() -> bool {
     let mut a = ANIM.lock().unwrap();
-    if !a.3 { return false; }
-    if a.0.map_or(true, |t| t.elapsed().as_secs_f64() * 1000.0 >= ANIM_MS) { a.3 = false; }
+    if !a.3 {
+        return false;
+    }
+    if a.0
+        .is_none_or(|t| t.elapsed().as_secs_f64() * 1000.0 >= ANIM_MS)
+    {
+        a.3 = false;
+    }
     true
 }
 
 pub(crate) fn autohide() -> bool {
     if AUTOHIDE.load(Ordering::Relaxed) == 2 {
-        let on = crate::storage::load("autohide.txt").iter().any(|m| m.title == "1");
+        let on = crate::storage::load("autohide.txt")
+            .iter()
+            .any(|m| m.title == "1");
         AUTOHIDE.store(on as u8, Ordering::Relaxed);
     }
     AUTOHIDE.load(Ordering::Relaxed) == 1
 }
 pub(crate) fn set_autohide(on: bool) {
     AUTOHIDE.store(on as u8, Ordering::Relaxed);
-    crate::storage::save("autohide.txt", &[crate::Mark { url: "autohide".into(), title: if on { "1" } else { "0" }.into() }]);
+    crate::storage::save(
+        "autohide.txt",
+        &[crate::Mark {
+            url: "autohide".into(),
+            title: if on { "1" } else { "0" }.into(),
+        }],
+    );
 }
 pub(crate) fn set_revealed(on: bool) {
     let mut a = ANIM.lock().unwrap();
     let to = if on { 1.0 } else { 0.0 };
-    if a.2 == to { return; }
+    if a.2 == to {
+        return;
+    }
     let from = progress(&a);
     *a = (Some(std::time::Instant::now()), from, to, true);
 }
@@ -92,8 +109,16 @@ pub(crate) fn panel_metrics(s: &Settings) -> (f64, f64, f64) {
     if autohide() && !s.icon_editing {
         let p = progress(&ANIM.lock().unwrap());
         let mix = |full: f64| 8.0 + (full - 8.0) * p;
-        let l = if s.tabs_pos == "left" { mix(LEFT_W) } else { 0.0 };
-        let r = if s.marks_pos == "right" { mix(RIGHT_W) } else { 0.0 };
+        let l = if s.tabs_pos == "left" {
+            mix(LEFT_W)
+        } else {
+            0.0
+        };
+        let r = if s.marks_pos == "right" {
+            mix(RIGHT_W)
+        } else {
+            0.0
+        };
         let t = TOP_H
             + if s.tabs_pos == "top" { 32.0 } else { 0.0 }
             + if s.marks_pos == "top" { 32.0 } else { 0.0 };
@@ -120,7 +145,11 @@ pub(crate) fn overlay_rect(window: &Window, kind: &str, h: f64, s: &Settings) ->
     let k = window.scale_factor();
     let (w, wh) = (sz.width as f64 / k, sz.height as f64 / k);
     let (left_w, right_w, top_h) = panel_metrics(s);
-    let anchor = if kind == "music" { *MUSIC_ANCHOR.lock().unwrap() } else { None };
+    let anchor = if kind == "music" {
+        *MUSIC_ANCHOR.lock().unwrap()
+    } else {
+        None
+    };
     let (x, y, ow) = if let Some((bx, by, bw, bh)) = anchor {
         // Open next to the player button, towards the middle of the window.
         let x = if bx + bw <= left_w + 1.0 {
@@ -133,7 +162,11 @@ pub(crate) fn overlay_rect(window: &Window, kind: &str, h: f64, s: &Settings) ->
             bx + bw - MU_W
         };
         let y = if by + bh / 2.0 < wh / 2.0 {
-            if by + bh <= top_h + 1.0 { top_h + 6.0 } else { by }
+            if by + bh <= top_h + 1.0 {
+                top_h + 6.0
+            } else {
+                by
+            }
         } else {
             by + bh - h
         };
@@ -144,6 +177,7 @@ pub(crate) fn overlay_rect(window: &Window, kind: &str, h: f64, s: &Settings) ->
         let mw = match kind {
             "bookmark" => BK_W,
             "music" => MU_W,
+            "resources" => 360.0,
             "pw" => PW_W,
             _ => BM_W,
         };
@@ -167,6 +201,7 @@ pub(crate) fn create_overlay(
         .with_background_color(overlay_bg(s))
         .with_visible(false)
         .with_focused(false) // пустой скрытый оверлей не должен красть фокус у страницы
+        .with_navigation_handler(crate::internal_ui_navigation)
         .with_html(themed(OVERLAY, s))
         .with_ipc_handler(move |req: Request<String>| {
             let _ = p.send_event(Cmd::Ui(req.into_body()));
@@ -223,12 +258,21 @@ static LEFT_AT: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex:
 // Autohide: poll the system cursor instead of relying on webview mouse events.
 pub(crate) fn poll_cursor(window: &Window, s: &Settings, menu_open: bool) {
     #[repr(C)]
-    struct Point { x: i32, y: i32 }
+    struct Point {
+        x: i32,
+        y: i32,
+    }
     #[link(name = "user32")]
-    unsafe extern "system" { fn GetCursorPos(p: *mut Point) -> i32; }
+    unsafe extern "system" {
+        fn GetCursorPos(p: *mut Point) -> i32;
+    }
     let mut p = Point { x: 0, y: 0 };
-    if unsafe { GetCursorPos(&mut p) } == 0 { return; }
-    let Ok(origin) = window.inner_position() else { return };
+    if unsafe { GetCursorPos(&mut p) } == 0 {
+        return;
+    }
+    let Ok(origin) = window.inner_position() else {
+        return;
+    };
     let size = window.inner_size();
     let k = window.scale_factor();
     let (x, y) = ((p.x - origin.x) as f64 / k, (p.y - origin.y) as f64 / k);
@@ -249,7 +293,12 @@ pub(crate) fn poll_cursor(window: &Window, s: &Settings, menu_open: bool) {
     if hit || (shown && menu_open) {
         *away = None;
         set_revealed(true);
-    } else if away.get_or_insert_with(std::time::Instant::now).elapsed().as_millis() >= 450 {
+    } else if away
+        .get_or_insert_with(std::time::Instant::now)
+        .elapsed()
+        .as_millis()
+        >= 450
+    {
         set_revealed(false);
     }
 }

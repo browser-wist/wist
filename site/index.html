@@ -1,14 +1,14 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="WIST — минималистичный браузер для Windows 10 и 11. Вертикальные вкладки, настройка интерфейса и встроенная проверка обновлений.">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="WIST — браузер для Windows 10 и 11 с настраиваемым расположением панелей, гибким оформлением и встроенными инструментами.">
 <meta name="theme-color" content="#050505">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ru_RU">
 <meta property="og:site_name" content="WIST Browser">
 <meta property="og:title" content="WIST — минималистичный браузер для Windows">
-<meta property="og:description" content="Лёгкий браузер для Windows с вертикальными вкладками и настраиваемым интерфейсом.">
+<meta property="og:description" content="Браузер для Windows с настраиваемыми панелями, темами и инструментами для повседневной работы.">
 <meta name="twitter:card" content="summary">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <title>WIST — минималистичный браузер для Windows</title>
@@ -115,7 +115,7 @@ h1 em{font-style:italic; color:var(--accent)}
   box-shadow:0 30px 80px rgba(0,0,0,.55);
 }
 .mock-left{
-  position:absolute; top:0; left:0; width:48px; height:100%;
+  position:absolute; top:52px; left:0; width:48px; height:calc(100% - 52px);
   background:var(--panel); border-right:1px solid var(--line);
   display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 0;
 }
@@ -140,7 +140,7 @@ h1 em{font-style:italic; color:var(--accent)}
 .mock-rail-btn svg{width:15px; height:15px; stroke:var(--text); fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
 
 .mock-top{
-  position:absolute; top:0; left:48px; right:48px; height:52px;
+  position:absolute; top:0; left:0; right:0; height:52px;
   background:var(--panel); border-bottom:1px solid var(--line);
   display:flex; align-items:center; gap:6px; padding:8px 10px;
 }
@@ -158,7 +158,7 @@ h1 em{font-style:italic; color:var(--accent)}
   color:var(--lo); font-size:11px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
 }
 .mock-right{
-  position:absolute; top:0; right:0; width:48px; height:100%;
+  position:absolute; top:52px; right:0; width:48px; height:calc(100% - 52px);
   background:var(--panel); border-left:1px solid var(--line);
   display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 0;
 }
@@ -241,6 +241,24 @@ footer{border-top:1px solid var(--line); padding:26px 0 34px; color:var(--lo); f
 .foot-links{display:flex; gap:14px; flex-wrap:wrap}
 .foot-links a:hover{color:var(--text)}
 
+/* motion polish */
+.scroll-reveal{opacity:0;transform:translateY(22px);transition:opacity .65s ease,transform .65s cubic-bezier(.2,.7,.2,1)}
+.scroll-reveal.is-visible{opacity:1;transform:translateY(0)}
+.card.scroll-reveal:nth-child(2){transition-delay:.08s}
+.card.scroll-reveal:nth-child(3){transition-delay:.16s}
+.browser-frame{transform:translate3d(var(--parallax-x,0px),var(--parallax-y,0px),0);transition:transform .18s ease-out,box-shadow .3s ease;will-change:transform}
+.browser-frame:hover{box-shadow:0 36px 95px rgba(0,0,0,.62),0 0 42px color-mix(in srgb,var(--accent) 10%,transparent)}
+.mock-top .mock-top-btn{cursor:default}
+.mock-top .mock-top-btn:hover{background:var(--card);border-color:var(--bd)}
+.mock-window{height:34px;min-width:32px;padding:0 8px;border:0;border-radius:5px;background:transparent;color:var(--muted);font:inherit}
+.mock-window:hover{background:var(--card);color:var(--text)}
+.mock-window.close:hover{background:var(--accent);color:white}
+@media (max-width:860px){.browser-frame{transform:none!important;transition:box-shadow .3s ease}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .scroll-reveal{opacity:1;transform:none}
+  .browser-frame{transform:none!important}
+}
 @media (max-width: 860px){
   .nav-links a:not(.nav-cta){display:none}
   .grid{grid-template-columns:1fr}
@@ -284,27 +302,28 @@ footer{border-top:1px solid var(--line); padding:26px 0 34px; color:var(--lo); f
   <section class="hero" style="border-top:0">
     <div class="wrap">
       <div class="kicker"><b></b> Windows 10 / 11 · x64 · Rust + WebView2</div>
-      <h1>Браузер для тех, кто ценит <em>тишину</em> и минимализм</h1>
+      <h1>Браузер для тех, кто ценит <em>контроль</em> и минимализм</h1>
       <p class="sub">
-        WIST — лёгкий браузер на Rust с вертикальными вкладками, тёмным интерфейсом и гибкой кастомизацией.
-        Без лишних действий и встроенной рекламы. Проверка обновлений — через GitHub; сайты загружаются напрямую в браузере.
+        WIST — браузер на Rust и WebView2 с настраиваемым расположением вкладок и закладок: сбоку или сверху.
+        Меняй тему, акцентные цвета, фон, шрифт и расположение элементов интерфейса. Без встроенной рекламы; новые версии и загрузки доступны на GitHub Releases.
       </p>
       <div class="hero-actions">
         <a class="btn primary" href="https://github.com/WiisTTeria/wist/releases" target="_blank" rel="noopener noreferrer">Скачать для Windows <span class="arrow">↓</span></a>
         <a class="btn" href="#anti-features">Чего тут нет</a>
       </div>
-      <div class="meta">Бесплатно · Установщик .exe · WebView2 Runtime</div>
+      <div class="meta">Версия 1.1.3 · Установщик .exe · Windows 10 / 11</div>
     </div>
   </section>
 
   <section class="preview" style="border-top:0; padding-top:0">
     <div class="wrap">
-      <div class="browser-frame" aria-label="Мокап интерфейса WIST">
+      <div class="browser-frame" aria-label="Пример бокового расположения панелей WIST">
         <aside class="mock-left">
           <svg class="mark" viewBox="0 0 1024 1024" aria-hidden="true">
             <path d="M 159 373 L 238 373 Q 256 373 266 388 L 360 520 L 311 587 L 159 373 Z" fill="#d71921"/>
             <path d="M 322 595 L 474 388 Q 484 373 502 373 L 522 373 Q 540 373 550 388 L 654 532 L 758 388 Q 768 373 786 373 L 865 373 L 693 612 Q 674 638 648 638 Q 622 638 603 612 L 512 486 L 421 612 Q 402 638 376 638 Q 350 638 331 612 L 322 595 Z" fill="#ffffff"/>
           </svg>
+          <button class="mock-rail-btn" title="New tab">+</button>
           <div class="mock-tab on">W</div>
           <div class="mock-tab">Y</div>
           <div class="mock-tab">G</div>
@@ -322,15 +341,20 @@ footer{border-top:1px solid var(--line); padding:26px 0 34px; color:var(--lo); f
           <div class="mock-top-btn">→</div>
           <div class="mock-top-btn reload">↻</div>
           <div class="mock-url">Адрес или поисковый запрос</div>
+<div class="mock-top-btn" title="Spotify">&#9673;</div>
+          <div class="mock-top-btn" title="Yandex Music">&#9655;</div>
+          <div class="mock-top-btn" title="Music">&#9835;</div>
+          <div class="mock-top-btn" title="Menu">&#8942;</div>
+          <button class="mock-window" title="Minimize">&#9472;</button>
+          <button class="mock-window" title="Maximize">&#9633;</button>
+          <button class="mock-window close" title="Close">&#215;</button>
         </div>
 
         <aside class="mock-right">
           <div class="mock-rail-btn" title="Закладки">
             <svg viewBox="0 0 24 24"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
           </div>
-          <div class="mock-rail-btn" title="Пароли">
-            <svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9"/><path d="m16 7 3 3"/></svg>
-          </div>
+
         </aside>
 
         <div class="mock-view">
@@ -352,6 +376,23 @@ footer{border-top:1px solid var(--line); padding:26px 0 34px; color:var(--lo); f
     </div>
   </section>
 
+  <section id="features">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><div class="sec-label">01 · Возможности</div><h2>Всё нужное. Без лишнего шума</h2></div>
+        <div class="sec-desc">Инструменты, которые уже встроены в WIST и помогают держать повседневную работу в одном окне.</div>
+      </div>
+      <div class="grid">
+        <div class="card"><div class="card-top"><span>Interface</span><b>01</b></div><h3>Гибкое расположение панелей</h3><p>Размещай вкладки и закладки сбоку или сверху. Настраивай внешний вид под собственный рабочий процесс.</p></div>
+        <div class="card"><div class="card-top"><span>Privacy</span><b>02</b></div><h3>Менеджер паролей</h3><p>Сохраняй учётные данные и используй автоматическое заполнение на сайтах.</p></div>
+        <div class="card"><div class="card-top"><span>Workflow</span><b>03</b></div><h3>Загрузки и история</h3><p>Просматривай загрузки и историю посещений прямо из интерфейса браузера.</p></div>
+        <div class="card"><div class="card-top"><span>Media</span><b>04</b></div><h3>Музыкальный мини-плеер</h3><p>Быстрый доступ к музыкальным сервисам и управление мини-плеером из панели браузера.</p></div>
+        <div class="card"><div class="card-top"><span>Appearance</span><b>05</b></div><h3>Настройка оформления</h3><p>Темы, акцентные цвета и градиенты, шрифты, фон и значки стартовой страницы.</p></div>
+        <div class="card"><div class="card-top"><span>Developer</span><b>06</b></div><h3>Инструменты разработчика</h3><p>Открывай DevTools сочетаниями F12 или Ctrl + Shift + I.</p></div>
+      </div>
+    </div>
+  </section>
+
   <section id="anti-features">
     <div class="wrap">
       <div class="sec-head">
@@ -359,7 +400,7 @@ footer{border-top:1px solid var(--line); padding:26px 0 34px; color:var(--lo); f
           <div class="sec-label">01 · Анти-фичи</div>
           <h2>Списка возможностей нет. И это фича</h2>
         </div>
-        <div class="sec-desc">Мы удалили пафосный список из 50 галочек. WIST просто открывает сайты, экономит память и не мешает.</div>
+        <div class="sec-desc">Мы удалили пафосный список из 50 галочек. WIST открывает сайты и даёт настроить интерфейс под себя, не перегружая его лишними элементами.</div>
       </div>
 
       <div class="grid">
@@ -389,7 +430,7 @@ footer{border-top:1px solid var(--line); padding:26px 0 34px; color:var(--lo); f
           <div class="sec-label">02 · Внешний вид</div>
           <h2>Выбери свой акцент</h2>
         </div>
-        <div class="sec-desc">Это небольшая интерактивная демонстрация: переключи тему и цвет акцента. В самом WIST настроек ещё больше.</div>
+        <div class="sec-desc">Это интерактивная демонстрация оформления сайта. В WIST дополнительно доступны темы, цвета и градиенты, шрифты, фон, расположение панелей и настройка значков стартовой страницы.</div>
       </div>
 
       <div class="look-tools">
@@ -404,6 +445,54 @@ footer{border-top:1px solid var(--line); padding:26px 0 34px; color:var(--lo); f
     </div>
   </section>
 
+  <section id="updates">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><div class="sec-label">04 · Обновления</div><h2>Что нового в WIST 1.1.3</h2></div>
+        <div class="sec-desc">Последние изменения браузера. Полная история версий и установщики находятся в официальном репозитории.</div>
+      </div>
+      <div class="panel">
+        <div class="card-top"><span>Release notes</span><b>1.1.3</b></div>
+        <div class="grid">
+          <div><h3>Инструменты разработчика</h3><p>Исправлена работа F12 и Ctrl + Shift + I.</p></div>
+          <div><h3>Пароли</h3><p>Улучшены менеджер паролей и автоматическое заполнение.</p></div>
+          <div><h3>Мини-плеер</h3><p>Доработаны музыкальный мини-плеер и отображение его состояния.</p></div>
+          <div><h3>Интерфейс</h3><p>Исправлена анимация меню и отображение его элементов.</p></div>
+          <div><h3>Оптимизация</h3><p>Оптимизированы структура проекта, внутренний код и CSS.</p></div>
+          <div><h3>Стабильность</h3><p>Повышена стабильность и удобство работы интерфейса.</p></div>
+        </div>
+        <div style="margin-top:18px"><a class="btn" href="https://github.com/WiisTTeria/wist/releases" target="_blank" rel="noopener noreferrer">Все версии на GitHub <span class="arrow">↗</span></a></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="about">
+    <div class="wrap">
+      <div class="sec-head">
+        <div><div class="sec-label">05 · О проекте</div><h2>Открытая разработка</h2></div>
+        <div class="sec-desc">WIST развивается как самостоятельный браузерный проект. Исходный код и изменения доступны в официальном репозитории.</div>
+      </div>
+      <div class="install-grid">
+        <div class="panel"><h3>Технологии</h3><p>Основная логика WIST написана на Rust. Для отображения веб-страниц используется WebView2 Runtime на базе Microsoft Edge.</p><p>Проект рассчитан на Windows 10 и Windows 11 x64.</p></div>
+        <div class="panel"><h3>Исходный код и лицензия</h3><p>Код проекта опубликован на GitHub под лицензией MIT. Условия использования, copyright notice и текст лицензии находятся в репозитории.</p><div class="foot-links" style="margin-top:16px"><a href="https://github.com/WiisTTeria/wist" target="_blank" rel="noopener noreferrer">Исходный код ↗</a><a href="https://github.com/WiisTTeria/wist/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Лицензия MIT ↗</a></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <div class="sec-head"><div><div class="sec-label">06 · FAQ</div><h2>Частые вопросы</h2></div></div>
+      <div class="grid">
+        <div class="card"><h3>Какая Windows поддерживается?</h3><p>Windows 10 и Windows 11, 64-разрядная версия.</p></div>
+        <div class="card"><h3>Зачем нужен WebView2 Runtime?</h3><p>Он обеспечивает отображение веб-страниц. Установщик проверяет его наличие и при необходимости запускает установку.</p></div>
+        <div class="card"><h3>Где скачать WIST?</h3><p>Используй только страницу Releases официального репозитория WIST на GitHub.</p></div>
+        <div class="card"><h3>Почему Windows показывает предупреждение?</h3><p>Сборка может отображаться как приложение неизвестного издателя, если установщик не подписан сертификатом цифровой подписи. Проверяй источник загрузки.</p></div>
+        <div class="card"><h3>Где хранятся настройки?</h3><p>Настройки, история и закладки браузера сохраняются локально на устройстве.</p></div>
+        <div class="card"><h3>Можно ли посмотреть исходный код?</h3><p>Да. Репозиторий открыт на GitHub, лицензия проекта — MIT.</p></div>
+      </div>
+    </div>
+  </section>
+
   <section id="install">
     <div class="wrap">
       <div class="sec-head">
@@ -411,14 +500,14 @@ footer{border-top:1px solid var(--line); padding:26px 0 34px; color:var(--lo); f
           <div class="sec-label">03 · Windows</div>
           <h2>Установка WIST</h2>
         </div>
-        <div class="sec-desc">Сборка для Windows 10/11 (64-bit). Последняя версия и установщик доступны на GitHub Releases.</div>
+        <div class="sec-desc">Сборка для Windows 10/11 (64-bit). Установщик и актуальная версия доступны на GitHub Releases. Для установки потребуются права администратора.</div>
       </div>
 
       <div class="install-grid">
         <div class="panel">
           <ol class="steps">
             <li><span class="num">1</span><span>Нажми «Скачать для Windows» — откроется страница релиза, где можно скачать установщик <b>.exe</b>.</span></li>
-            <li><span class="num">2</span><span>Запусти установщик. Если нужно, он сам поставит WebView2 Runtime.</span></li>
+            <li><span class="num">2</span><span>Запусти установщик от имени администратора. Он проверит наличие WebView2 Runtime и при необходимости запустит его установку.</span></li>
             <li><span class="num">3</span><span>Открой WIST. Настройки, история и закладки сохраняются на твоём ПК.</span></li>
           </ol>
           <div class="warn">
@@ -436,7 +525,7 @@ footer{border-top:1px solid var(--line); padding:26px 0 34px; color:var(--lo); f
             <li><span>ОС</span><b>Windows 10 / 11 (64-bit)</b></li>
             <li><span>Рантайм</span><b>WebView2 Runtime</b></li>
             <li><span>Формат</span><b>.exe (установщик)</b></li>
-            <li><span>Цена</span><b>Бесплатно</b></li>
+
             <li><span>Данные</span><b>Локально на ПК</b></li>
           </ul>
         </div>
@@ -467,6 +556,35 @@ function tickClock(){
 tickClock();
 setInterval(tickClock, 15000);
 
+// Scroll reveals
+const revealTargets = document.querySelectorAll('.hero .kicker, .hero h1, .hero .sub, .hero-actions, .meta, section:not(.hero) .sec-head, .card, .panel');
+if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  revealTargets.forEach(el => el.classList.add('scroll-reveal'));
+  const revealObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+        observer.unobserve(entry.target);
+      }
+    });
+  }, {threshold:0.12, rootMargin:'0px 0px -35px 0px'});
+  revealTargets.forEach(el => revealObserver.observe(el));
+}
+// Subtle pointer parallax on the browser preview
+const previewFrame = document.querySelector('.browser-frame');
+if (previewFrame && window.matchMedia('(hover:hover) and (pointer:fine)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  previewFrame.addEventListener('pointermove', event => {
+    const rect = previewFrame.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width - 0.5;
+    const y = (event.clientY - rect.top) / rect.height - 0.5;
+    previewFrame.style.setProperty('--parallax-x', (x * 7).toFixed(1) + 'px');
+    previewFrame.style.setProperty('--parallax-y', (y * 5).toFixed(1) + 'px');
+  });
+  previewFrame.addEventListener('pointerleave', () => {
+    previewFrame.style.setProperty('--parallax-x','0px');
+    previewFrame.style.setProperty('--parallax-y','0px');
+  });
+}
 const themeBtn = document.getElementById('themeBtn');
 const swatches = [...document.querySelectorAll('.swatch')];
 

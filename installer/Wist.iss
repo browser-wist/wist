@@ -1,5 +1,5 @@
 #define MyAppName "Wist"
-#define MyAppVersion "1.1.3"
+#define MyAppVersion "1.1.4"
 #define MyAppExeName "wist.exe"
 
 [Setup]
@@ -12,7 +12,7 @@ VersionInfoCompany=Wist
 VersionInfoDescription=Wist Browser Installer
 VersionInfoProductName=Wist
 VersionInfoProductVersion={#MyAppVersion}
-VersionInfoVersion=1.1.3
+VersionInfoVersion=1.1.4
 DefaultDirName={localappdata}\Programs\Wist
 DefaultGroupName=Wist
 PrivilegesRequired=admin

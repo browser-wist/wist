@@ -34,6 +34,20 @@ pub(crate) fn to_url(text: &str, engine: &str) -> String {
     }
 }
 
+pub(crate) fn is_allowed_navigation_url(raw: &str) -> bool {
+    if raw.eq_ignore_ascii_case("about:blank") {
+        return true;
+    }
+
+    let Ok(url) = url::Url::parse(raw) else {
+        return false;
+    };
+
+    matches!(url.scheme(), "http" | "https")
+        && url.host_str().is_some()
+        && url.username().is_empty()
+        && url.password().is_none()
+}
 pub(crate) fn is_web(url: &str) -> bool {
     url.starts_with("http://") || url.starts_with("https://")
 }
@@ -73,5 +87,21 @@ mod tests {
             "file.zip"
         );
         assert_eq!(file_name_from_url("https://example.com/"), "download.bin");
+    }
+
+    #[test]
+    fn navigation_policy_rejects_non_web_schemes() {
+        assert!(super::is_allowed_navigation_url("https://example.com/path"));
+        assert!(super::is_allowed_navigation_url("http://localhost:3000"));
+        assert!(super::is_allowed_navigation_url("about:blank"));
+        assert!(!super::is_allowed_navigation_url(
+            "file:///C:/Windows/win.ini"
+        ));
+        assert!(!super::is_allowed_navigation_url("javascript:alert(1)"));
+        assert!(!super::is_allowed_navigation_url("data:text/html,hello"));
+        assert!(!super::is_allowed_navigation_url(
+            "https://user:pass@example.com"
+        ));
+        assert!(!super::is_allowed_navigation_url("not a url"));
     }
 }

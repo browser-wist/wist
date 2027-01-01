@@ -166,6 +166,12 @@ body{margin: 0;width: 100vw;height: 100vh;background: transparent;color: var(--t
 .top-btn, .icon-rail-btn, .tab-chip, .bm-chip, .top-btn.reload{background: transparent;border-color: transparent}
 .top-btn:hover, .icon-rail-btn:hover, .icon-rail-btn.active, .tab-chip:hover, .bm-chip:hover, .top-btn.reload:hover{background: transparent;border-color: var(--accent)}
 .top{top: 0;height: 52px}
+.page-load-track{position:absolute;left:0;right:0;bottom:0;height:2px;overflow:hidden;opacity:0;pointer-events:none;transition:opacity .16s ease;background:var(--track)}
+.page-load-track.active{opacity:1}
+.page-load-bar{display:block;width:34%;height:100%;border-radius:999px;background:var(--accent);transform:translateX(-110%)}
+.page-load-track.active .page-load-bar{animation:pageLoadSweep 1.15s cubic-bezier(.4,0,.2,1) infinite}
+.page-load-track.finishing .page-load-bar{width:100%;transform:translateX(0);animation:none;transition:width .18s ease}
+@keyframes pageLoadSweep{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}}
 body.tabs-top .left{border-right: 0}
 body.tabs-top #tabs{height: 100%}
 body.tabs-top .tab-chip{font-size: 10px}
@@ -354,6 +360,15 @@ button:not(.win-btn):hover {
   </div>
   <div class="drag"></div>
   <div id="urlZone" class="url-zone layout-item"><input id="url" placeholder="Введите адрес или поисковый запрос" autocomplete="off" spellcheck="false"><span id="urlResizeHandle" aria-hidden="true"></span></div>
+  <div id="resourceMonitor" class="resource-monitor" aria-live="off">
+    <button id="resourceMonitorToggle" class="rm-trigger" type="button" aria-expanded="false" aria-controls="resourcePanel" title="Открыть монитор ресурсов">
+      <span class="rm-live-dot" aria-hidden="true"></span>
+      <span id="rmTriggerCpu">CPU —</span>
+      <span class="rm-trigger-sep"></span>
+      <span id="rmTriggerRam">RAM —</span>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+    </button>
+  </div>
   <div class="drag grow"></div>
   <button id="spotifyBtn" class="icon-rail-btn mini-btn layout-item" data-mini="spotify" title="Spotify (открыть мини-приложение)">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M7.5 9.5c3-1 6.5-.7 9 .8"/><path d="M8 12.6c2.5-.7 5.2-.5 7.5.8"/><path d="M8.6 15.4c2-.5 4-.3 5.8.6"/></svg>
@@ -371,6 +386,7 @@ button:not(.win-btn):hover {
   <div id="topUtility" class="top-utility"></div>
     <div id="topPreWinTools" class="layout-zone top-pre-win-tools"></div>
   <div id="topRightTools" class="layout-zone top-right-tools"></div>
+
   <div class="wsep-b win-ctl">
     <button class="win-btn" title="Развернуть / восстановить" onclick="send('min')">
       <svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
@@ -382,6 +398,7 @@ button:not(.win-btn):hover {
       <svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></svg>
     </button>
   </div>
+  <span id="pageLoadTrack" class="page-load-track" aria-hidden="true"><span class="page-load-bar"></span></span>
 </header>
 
 <aside class="right">
@@ -413,11 +430,33 @@ const dlFlyLayer = document.getElementById('dlFlyLayer');
 const dlPop = document.getElementById('dlPop');
 const dlList = dlPop;
 const musicBtn = document.getElementById('musicBtn');
+const pageLoadTrack = document.getElementById('pageLoadTrack');
+const pageLoadingTabs = new Set();
+let pageLoadTimer = null;
+let activePageTab = null;
+function updatePageLoad(){
+  const loading = activePageTab !== null && pageLoadingTabs.has(activePageTab);
+  if (pageLoadTimer) { clearTimeout(pageLoadTimer); pageLoadTimer = null; }
+  if (loading) {
+    pageLoadTrack.classList.remove('finishing');
+    pageLoadTrack.classList.add('active');
+  } else if (pageLoadTrack.classList.contains('active')) {
+    pageLoadTrack.classList.add('finishing');
+    pageLoadTimer = setTimeout(() => {
+      if (activePageTab === null || !pageLoadingTabs.has(activePageTab)) pageLoadTrack.classList.remove('active','finishing');
+    }, 240);
+  }
+}
+window.setPageLoading = (id, loading) => {
+  if (loading) pageLoadingTabs.add(Number(id)); else pageLoadingTabs.delete(Number(id));
+  updatePageLoad();
+};
 let miniOpen = false;
 
 let dlHideTimer = null;
 let histHideTimer = null;
-let knownDownloadCount = 0;
+let knownDownloadPaths = new Set();
+let sessionDownloadPaths = new Set();
 let badgeClearedByHover = false;
 let dlInitialised = false;
 
@@ -509,10 +548,9 @@ pwBtn.addEventListener('click', e => { e.stopPropagation(); send('overlay:pw'); 
 // прогрев: пока рука тянется к кнопке, Rust успевает поднять окно оверлея
 [histBtn, bmMoreBtn, bmAddBtn, pwBtn, musicBtn].forEach(b => b.addEventListener('mouseenter', () => send('overlay-warm')));
 
-// мини-приложения: клик — показать/спрятать окно, ПКМ — выгрузить страницу (музыка остановится)
+// мини-приложения: клик — показать/спрятать окно; свернуть и закрыть можно из панели самого окна.
 document.querySelectorAll('.mini-btn').forEach(b => {
   b.addEventListener('click', e => { e.stopPropagation(); send('mini:' + b.dataset.mini); });
-  b.addEventListener('contextmenu', e => { e.preventDefault(); send('mini-kill:' + b.dataset.mini); });
 });
 // значок музыки: наведение открывает карточку управления (её закрывает Rust, когда мышь ушла)
 const musicAnchor = () => { const r = musicBtn.getBoundingClientRect(); send('music-anchor:' + [r.left, r.top, r.width, r.height].map(Math.round).join(',')); };
@@ -701,6 +739,8 @@ function row(text, on, open, close, id) {
 
 let lastTabsKey = '', lastMarksKey = '', lastDlKey = '';
 function render(st) {
+  activePageTab = Number(st.active);
+  updatePageLoad();
   const root=document.documentElement;
   const tabsTop=st.settings.tabs_pos==="top", marksTop=st.settings.marks_pos==="top";
   document.body.classList.toggle("tabs-top",tabsTop);
@@ -844,31 +884,42 @@ function render(st) {
   }
 
   if (!dlInitialised) {
-    // список, загруженный с диска при старте, не считаем только что пришедшим
+    // Историю с диска оставляем в полном списке загрузок, но не показываем в hover-попапе.
     dlInitialised = true;
-    knownDownloadCount = st.downloads.length;
+    knownDownloadPaths = new Set(st.downloads.map(f => f.path));
+    sessionDownloadPaths.clear();
     badgeClearedByHover = st.downloads.length > 0;
-  } else if (st.downloads.length > knownDownloadCount) {
-    badgeClearedByHover = false;
-    knownDownloadCount = st.downloads.length;
-    triggerDownloadArrival();
-  } else if (st.downloads.length === 0) {
-    knownDownloadCount = 0;
+  } else {
+    const arrived = st.downloads.filter(f => !knownDownloadPaths.has(f.path));
+    for (const f of arrived) {
+      knownDownloadPaths.add(f.path);
+      sessionDownloadPaths.add(f.path);
+    }
+    if (arrived.length) {
+      badgeClearedByHover = false;
+      triggerDownloadArrival();
+    }
+  }
+  if (st.downloads.length === 0) {
+    knownDownloadPaths.clear();
+    sessionDownloadPaths.clear();
     badgeClearedByHover = false;
     dlBadge.classList.remove('show');
-  } else if (!badgeClearedByHover && st.downloads.length > 0) {
+  } else if (!badgeClearedByHover && sessionDownloadPaths.size > 0) {
     dlBadge.classList.add('show');
   }
 
-  const dlKey = JSON.stringify(st.downloads.map(f => [f.index, f.name, f.status, f.pct]));
+  // Всплывающий список показывает только загрузки текущего запуска Wist.
+  const popupDownloads = st.downloads.filter(f => sessionDownloadPaths.has(f.path));
+  const dlKey = JSON.stringify(popupDownloads.map(f => [f.path, f.name, f.status, f.pct]));
   if (dlKey === lastDlKey) {
     // список загрузок не менялся
-  } else if (!st.downloads.length) {
+  } else if (!popupDownloads.length) {
     lastDlKey = dlKey;
     dlList.replaceChildren();
   } else {
     lastDlKey = dlKey;
-    const recent = [...st.downloads].reverse().slice(0, 6);
+    const recent = [...popupDownloads].reverse().slice(0, 6);
     dlList.replaceChildren(...recent.map((f, idx) => {
       const btn = document.createElement('button');
       const stateCls = f.status === 'готово' ? ' done' : (f.status === 'ошибка' ? ' err' : '');
@@ -885,25 +936,13 @@ function render(st) {
 
 
 window.focusUrl = () => { urlInput.focus(); urlInput.select(); };
-// ---------- GitHub release indicator ----------
+// ---------- Проверка обновлений Wist (нативный HTTP в Rust) ----------
 const WIST_VERSION='__WIST_VERSION__';
-const WIST_UPDATE_REPOSITORY='WiisTTeria/wist';
-function compareWistVersions(a,b){
- const parse=v=>{const m=String(v).trim().replace(/^v/i,'').match(/^(\d+)\.(\d+)\.(\d+)/);return m?m.slice(1,4).map(Number):null};
- const x=parse(a),y=parse(b);if(!x||!y)return null;
- for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]>y[i]?1:-1}return 0;
+function checkWistUpdate(manual=false){
+ send(manual?'check-updates':'check-updates-auto');
 }
-async function checkWistUpdate(manual=false){
- if(manual){send('new');setTimeout(()=>send('go:https://github.com/WiisTTeria/wist/releases/latest'),120);return}
- try{
-  const response=await fetch('https://api.github.com/repos/'+WIST_UPDATE_REPOSITORY+'/releases/latest',{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'});
-  if(!response.ok)return;
-  const release=await response.json();
-  if(compareWistVersions(release.tag_name,WIST_VERSION)>0)bmMoreBtn.classList.add('update-available');
- }catch(e){console.debug('Wist release check skipped:',e)}
-}
-setTimeout(checkWistUpdate,8000);
-setInterval(checkWistUpdate,6*60*60*1000);
+setTimeout(()=>checkWistUpdate(false),8000);
+setInterval(()=>checkWistUpdate(false),6*60*60*1000);
 send('ready');
 </script>
 
@@ -1159,3 +1198,68 @@ body:not(#_a):not(#_b) .win-ctl button:hover svg [stroke]:not([stroke="none"]),b
 body:not(#_a):not(#_b):not(#_c) header.top .layout-item:not(#urlZone){box-sizing:border-box!important;width:var(--user-icon-size,30px)!important;height:var(--user-icon-size,30px)!important;min-width:var(--user-icon-size,30px)!important;min-height:var(--user-icon-size,30px)!important;max-width:var(--user-icon-size,30px)!important;max-height:var(--user-icon-size,30px)!important;flex:0 0 var(--user-icon-size,30px)!important;align-self:center!important;margin:0!important;padding:0!important;border-radius:8px!important}
 body.icon-editing:not(#_a):not(#_b):not(#_c) header.top .layout-zone:not(.layout-item){overflow:visible!important}
 </style>
+<style id="wist-narrow">
+/* Close button sits flush with the window edge. */
+body:not(#_a):not(#_b):not(#_c) header.top{padding-right:0!important}
+body.tabs-top:not(#_a):not(#_b):not(#_c) header.top .win-ctl{right:0!important}
+/* Narrow window: only the address field shrinks, buttons stay visible. */
+body:not(#_a):not(#_b):not(#_c) header.top #topRightTools:not(:empty){flex:0 0 auto!important;max-width:none!important;justify-content:flex-start!important}
+body:not(#_a):not(#_b):not(#_c) header.top #urlZone.layout-item{flex:0 100 var(--url-width,440px)!important;min-width:60px!important}
+#resourceMonitor.resource-monitor{display:none;position:relative;right:auto;top:auto;height:36px;flex:0 0 auto;align-items:center;margin:0 6px;overflow:visible;color:var(--mid);font:11px/1.2 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;z-index:40}
+#resourceMonitor.resource-monitor.on{display:flex}
+.rm-trigger{height:32px;display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--s1);color:var(--tx);font:600 10px/1 "Segoe UI",sans-serif;cursor:pointer;transition:border-color .14s,background .14s}
+.rm-trigger:hover,.rm-trigger[aria-expanded="true"]{border-color:var(--accent);background:var(--s2)}
+.rm-trigger svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;color:var(--muted);transition:transform .16s}
+.rm-trigger[aria-expanded="true"] svg{transform:rotate(180deg)}
+.rm-live-dot{width:6px;height:6px;border-radius:50%;background:var(--ok-tx,var(--accent));box-shadow:0 0 0 3px color-mix(in srgb,var(--ok-tx,var(--accent)) 14%,transparent)}
+.rm-trigger-sep{height:13px;width:1px;background:var(--line)}
+.rm-panel{display:none;position:fixed;top:60px;right:12px;width:344px;max-width:calc(100vw - 24px);padding:17px 18px 14px;border:1px solid var(--bd);border-radius:15px;background:var(--s1);color:var(--tx);box-shadow:0 18px 48px rgba(0,0,0,.32);z-index:2147483647;white-space:normal;text-align:left}
+.rm-panel.open{display:block;animation:rmPanelIn .16s cubic-bezier(.2,.8,.2,1)}
+@keyframes rmPanelIn{from{opacity:0;transform:translateY(-5px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.rm-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:19px}
+.rm-eyebrow{font-size:9px;letter-spacing:1.8px;font-weight:700;color:var(--accent);margin-bottom:4px}
+.rm-title{font-size:16px;line-height:1.25;font-weight:700;color:var(--hi)}
+.rm-status{padding:5px 9px;border-radius:999px;background:color-mix(in srgb,var(--ok-tx,#22c55e) 13%,transparent);color:var(--ok-tx,#22c55e);font-size:10px;font-weight:700}
+.rm-status.warn{background:color-mix(in srgb,#d99a32 15%,transparent);color:#d99a32}
+.rm-status.critical{background:color-mix(in srgb,#e05252 15%,transparent);color:#e05252}
+.rm-section-label{margin:0 0 10px;color:var(--muted);font-size:9px;font-weight:700;letter-spacing:1.15px}
+.rm-main-metric{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:9px}
+.rm-label{font-size:11px;color:var(--mid)}
+.rm-value{margin-top:3px;color:var(--hi);font-size:25px;line-height:1.1;font-weight:700;letter-spacing:-.6px}
+.rm-value.small{font-size:19px;margin:0}
+.rm-percent{color:var(--mid);font-size:12px;font-weight:700}
+.rm-track{height:6px;border-radius:99px;background:var(--track,var(--s3));overflow:hidden;margin-bottom:12px}
+.rm-track span{display:block;width:0;height:100%;border-radius:inherit;background:var(--accent);transition:width .35s ease}
+.rm-track.cpu span{background:var(--mid)}
+.rm-subline{display:flex;justify-content:space-between;gap:12px;margin-top:6px;color:var(--muted);font-size:10px}
+.rm-subline b{color:var(--tx);font-weight:600;font-variant-numeric:tabular-nums}
+.rm-divider{height:1px;background:var(--line);margin:15px 0}
+.rm-main-metric.compact{align-items:center;margin-bottom:8px}
+.rm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rm-stat{min-width:0;padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:var(--s2);display:flex;flex-direction:column;gap:5px}
+.rm-stat span{font-size:9px;color:var(--muted)}
+.rm-stat b{font-size:16px;line-height:1.1;color:var(--hi);font-weight:700;font-variant-numeric:tabular-nums}
+.rm-foot{margin-top:12px;color:var(--muted);font-size:9px;line-height:1.45}
+@media(max-width:720px){#resourceMonitor.resource-monitor{margin-left:3px;margin-right:3px}.rm-trigger{gap:5px;padding:0 7px}.rm-panel{right:8px;top:58px}}
+</style>
+<script>
+(() => {
+ const root=document.getElementById("resourceMonitor"),toggle=document.getElementById("resourceMonitorToggle"),cpu=document.getElementById("rmTriggerCpu"),ram=document.getElementById("rmTriggerRam");
+ if(!root||!toggle||!cpu||!ram)return;
+ toggle.addEventListener("click",e=>{e.stopPropagation();window.ipc.postMessage("overlay:resources")});
+ window.setResourceMonitor=data=>{root.classList.toggle("on",!!data);if(!data)return;const n=v=>new Intl.NumberFormat("ru-RU",{maximumFractionDigits:1}).format(Number(v)||0);const mem=v=>Number(v)>=1024?n(Number(v)/1024)+" \u0413\u0411":n(v)+" \u041c\u0411";cpu.textContent="CPU "+n(data.cpu)+"%";ram.textContent="RAM "+mem(data.process_mb)};
+})();
+</script>
+<script id="wist-fit">
+/* Window buttons must never leave the window: cap the address field by the measured overflow. */
+(()=>{const top=document.querySelector('header.top'),zone=document.getElementById('urlZone'),ctl=top&&top.querySelector('.win-ctl');if(!top||!zone||!ctl)return;
+let queued=false;
+const fit=()=>{queued=false;zone.style.removeProperty('max-width');zone.style.removeProperty('min-width');if(!top.contains(zone))return;
+for(let i=0;i<3;i++){const over=ctl.getBoundingClientRect().right-top.getBoundingClientRect().right;if(over<=0.5)break;
+zone.style.setProperty('min-width','0','important');zone.style.setProperty('max-width',Math.max(60,zone.getBoundingClientRect().width-over)+'px','important');}};
+const queue=()=>{if(!queued){queued=true;requestAnimationFrame(fit);}};
+addEventListener('resize',queue);addEventListener('pointerup',queue);
+new MutationObserver(queue).observe(top,{childList:true,subtree:true});
+if(window.ResizeObserver){const r=new ResizeObserver(queue);top.querySelectorAll('.layout-zone').forEach(z=>r.observe(z));}
+queue();})();
+</script>

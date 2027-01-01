@@ -180,6 +180,7 @@ fn open_pw_window(
     let p = proxy.clone();
     let view = WebViewBuilder::with_web_context(ctx)
         .with_background_color(settings_bg(s))
+        .with_navigation_handler(crate::internal_ui_navigation)
         .with_html(themed(PASSWORDS, s))
         .with_ipc_handler(move |req: Request<String>| {
             let _ = p.send_event(Cmd::Ui(req.into_body()));
@@ -279,9 +280,19 @@ pub(crate) fn pw_handle(context: PwHandleContext<'_>) {
                 .ok()
                 .and_then(|i| tabs.iter().find(|t| t.id == i));
             let Some(tab) = tab else { return };
-            let Some(origin) = vault::origin_of(src).or_else(|| vault::origin_of(&tab.url)) else {
+            // Never trust the page-supplied source URL by itself: an arbitrary page can
+            // forge the tab id and source in an IPC message. Both origins must match.
+            let Some(source_origin) = vault::origin_of(src) else {
                 return;
             };
+            let Some(tab_origin) = vault::origin_of(&tab.url) else {
+                return;
+            };
+            if source_origin != tab_origin {
+                elog!("password capture rejected: IPC source does not match tab origin");
+                return;
+            }
+            let origin = source_origin;
             let Ok(v) = serde_json::from_str::<serde_json::Value>(body) else {
                 return;
             };

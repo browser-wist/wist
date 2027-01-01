@@ -23,6 +23,21 @@
 - All Cargo build artifacts, including release executables, are written outside the source tree to `C:\wist_build\target\release\wist.exe` via `.cargo/config.toml`.
 - Copy the verified release executable to `C:\wist_build\release\wist.exe` only after a successful build. Never build or stage release executables under `C:\MYPROJECT\wist`.
 
+## Permanent Windows process identity rules
+
+These rules are intentional and must not be changed during routine builds, version bumps, or releases:
+
+- The application executable name stays `wist.exe`; keep the release output path and filename stable.
+- The Windows executable identity stays `Wist`: `ProductName=Wist`, `FileDescription=Wist browser`, `InternalName=wist`, and `OriginalFilename=wist.exe`.
+- WebView2 must be created by Wist's own process and retain the Wist owner identity. Do not rename the executable or introduce a different WebView host name.
+- Keep the shared Wist WebView2 user-data directory stable at `%LOCALAPPDATA%\Wist\WebView2`.
+- Do not hard-code process IDs or parent-process IDs. They are runtime values and are expected to change on every launch.
+- The package/build version is expected to change between releases. It must not be used as the stable application identity or as a process-grouping key.
+- Preserve WebView2's multi-process architecture and parent-child process tree. Do not attempt to merge Browser, Renderer, GPU, Network, or Utility processes into one PID, and do not weaken process isolation to alter Task Manager presentation.
+- Verify grouping in Task Manager's Processes view after a release. The Details view is expected to show individual PIDs.
+
+Any change to these identity rules requires an explicit request from the project owner.
+
 ## Local artifacts
 
 - `archive/backups/` stores manual source snapshots; do not compile from this folder.

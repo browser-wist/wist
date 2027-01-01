@@ -150,6 +150,8 @@ body {
     background 0.12s ease,
     color 0.12s ease;
 }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn:disabled:hover { border-color: var(--bd); color: var(--tx); }
 .btn:hover {
   border-color: var(--accent);
   color: var(--hi);
@@ -380,12 +382,12 @@ function emptyEl(text) {
 }
 
 function itemEl(d) {
-  const work = d.status === 'качается';
+  const work = d.status === 'качается' || d.status === 'проверка';
   const ok = d.status === 'готово';
   const row = document.createElement('div');
   row.className = 'item ' + (ok ? 'done' : (work ? 'work' : 'err'));
-  row.title = 'Открыть файл';
-  row.onclick = () => send('open-file:' + d.index);
+  row.title = ok ? 'Открыть проверенный файл' : 'Файл ещё не прошёл системную проверку';
+  row.onclick = () => { if (ok) send('open-file:' + d.index); };
 
   const ico = document.createElement('div');
   ico.className = 'ico';
@@ -418,7 +420,7 @@ function itemEl(d) {
   const st = document.createElement('span');
   st.className = 'st ' + (ok ? 'done' : (work ? 'work' : 'err'));
   st.textContent = d.status;
-    if (work && d.pct != null) {
+    if (d.status === 'качается' && d.pct != null) {
       const s = d.eta, left = s == null ? '' : ' \u00b7 ~' + (s >= 60 ? Math.ceil(s / 60) + ' \u043c\u0438\u043d' : s + ' \u0441');
       st.textContent = d.pct + '%' + left;
       info.querySelector('.workbar')?.remove();
@@ -432,7 +434,8 @@ function itemEl(d) {
   const openB = document.createElement('button');
   openB.className = 'btn';
   openB.textContent = 'Открыть';
-  openB.onclick = e => { e.stopPropagation(); send('open-file:' + d.index); };
+  openB.disabled = !ok;
+  openB.onclick = e => { e.stopPropagation(); if (ok) send('open-file:' + d.index); };
   const folderB = document.createElement('button');
   folderB.className = 'btn';
   folderB.textContent = 'Папка';
